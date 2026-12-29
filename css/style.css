@@ -133,6 +133,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .star-d { --x: 156; --y: 606; --w: 42; transform: rotate(-20deg); }
 .burst { --x: 440; --y: 214; --w: 83; fill: none; stroke: var(--black); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .doodle { transform: rotate(var(--turn, 0deg)); }
+.headphones { --x: 594; --y: 22; --w: 80; --turn: -14deg; }
+.bolt { --x: 786; --y: 10; --w: 46; --turn: 14deg; }
+.spiral { --x: 690; --y: 14; --w: 38; --turn: 0deg; }
+.flower { --x: 926; --y: 8; --w: 54; --turn: 8deg; }
+.crosses { --x: 946; --y: 196; --w: 30; --turn: 10deg; }
+.heart { --x: 944; --y: 292; --w: 50; --turn: 16deg; }
+.squiggle { --x: 930; --y: 586; --w: 62; --turn: 8deg; }
+.smiley { --x: 26; --y: 634; --w: 60; --turn: -12deg; }
+.code { --x: 258; --y: 650; --w: 84; --turn: -7deg; }
+.pokeball { --x: 722; --y: 68; --w: 62; --turn: -12deg; }
 
 /* The blank polaroids in the Fun gallery */
 .polaroid { padding: .8rem .8rem 0; }
@@ -283,8 +293,13 @@ figure { margin: 0; }
   .fun-top { grid-template-columns: 1fr; }
   .favs { grid-template-columns: 1fr 1fr; }
   .gallery { gap: .8rem; }
-  .doodle { left: calc(var(--px) * var(--u)); top: calc(var(--py) * var(--u)); width: calc(var(--pw) * var(--u)); }
-  .doodle:not(.on-phones) { display: none; }
+  .bolt { --x: 2; --y: 560; --w: 34; }
+  .spiral { --x: 354; --y: 706; --w: 32; }
+  .crosses { --x: 4; --y: 690; --w: 30; }
+  .heart { --x: 353; --y: 560; --w: 32; }
+  .smiley { --x: 1; --y: 770; --w: 34; }
+  .pokeball { --x: 354; --y: 826; --w: 32; }
+  .headphones, .flower, .squiggle, .code { display: none; }
   #about .board { --rows: 1055; }
   #about h2 { --x: 4; --y: 24; --w: 372; }
   .bio { --x: 2; --y: 112; --w: 386; aspect-ratio: 900 / 1160; background-image: url("../assets/images/about/paper-tall.webp"); }

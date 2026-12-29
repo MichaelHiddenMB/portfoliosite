@@ -1,74 +1,87 @@
-"""Draws the scrapbook doodles (stars, sparkles, scribbles) into assets/images/doodles/.
-Each is gone over several times with a thin pen, missing its own lines a little each time.
-To change them, edit SHAPES (points on a 100 x 100 square) and run this:
+"""Draws the pen doodles on the Home section into assets/images/home/doodles/.
+Each shape is gone over more than once with an unsteady hand, like a quick scribble.
+To add one: describe it in SHAPES as lines through points on a 100 x 100 square, run this,
+then place it in home.html and css/style.css like the others.
 
     python3 tools/doodles.py
-
-They're placed in home.html: --x --y --w --turn on the monitor, --px --py --pw on phones (left out: hidden there).
 """
 import math
 import random
 from pathlib import Path
 
-random.seed(7)
-R = random.uniform
+
+def line(*points, steps=14):
+    """Straight lines through the points."""
+    out = []
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        out += [(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps) for i in range(steps)]
+    return out + [points[-1]]
 
 
-def star(points=5, inner=0.0, cx=50, cy=50, r=46, turn=-90):
-    """inner 0: one line crossing itself. Otherwise an outline that goes in to inner x r."""
-    if not inner:
-        order = [i * 2 % points for i in range(points + 1)]
-        return [(cx + r * math.cos(math.radians(turn + 360 / points * i)), cy + r * math.sin(math.radians(turn + 360 / points * i))) for i in order]
-    return [(cx + (r if i % 2 == 0 else r * inner) * math.cos(math.radians(turn + 180 / points * i)),
-             cy + (r if i % 2 == 0 else r * inner) * math.sin(math.radians(turn + 180 / points * i))) for i in range(points * 2 + 1)]
+def arc(cx, cy, rx, ry=None, start=0, end=360, steps=44):
+    """Part of an ellipse, in degrees; 0 is to the right and 90 is down."""
+    ry = ry or rx
+    return [(cx + rx * math.cos(math.radians(start + (end - start) * i / steps)),
+             cy + ry * math.sin(math.radians(start + (end - start) * i / steps))) for i in range(steps + 1)]
 
 
-def path(f, n):
-    return [f(i / n) for i in range(n + 1)]
+def curve(f, steps=60):
+    return [f(i / steps) for i in range(steps + 1)]
 
 
-def scribble(cx, cy, w, h, n):
-    """Quick back-and-forth shading."""
-    return [(cx + (w / 2) * (1 if i % 2 else -1) * R(0.6, 1) + i * 0.5, cy - h / 2 + h * i / n) for i in range(n + 1)]
+def hatch(cx, cy, r, gap=5):
+    """Diagonal shading inside a circle."""
+    out = []
+    d = -r + gap
+    while d < r:
+        half = math.sqrt(r * r - d * d) * 0.9
+        a, b = (cx + (d - half) * 0.707, cy + (d + half) * 0.707), (cx + (d + half) * 0.707, cy + (d - half) * 0.707)
+        out += [a, b]
+        d += gap
+    return line(*out, steps=5)
 
 
 TAU = 2 * math.pi
-# name: [(points, times gone over, how far off, curved?)]
 SHAPES = {
-    "star": [(star(), 4, 3.6, False)],
-    "star-messy": [(star(turn=-78), 6, 6, False)],
-    "star-shaded": [(star(inner=0.42), 3, 3, False), (scribble(50, 52, 38, 52, 15), 1, 2, False), (scribble(50, 38, 20, 40, 11), 1, 2, False)],
-    "star-pair": [(star(cx=34, cy=38, r=32), 4, 3, False), (star(cx=79, cy=79, r=17, turn=-60), 4, 2, False)],
-    "sparkle": [([(50, 3), (56, 42), (90, 50), (57, 57), (50, 97), (44, 57), (10, 50), (44, 43), (50, 3)], 3, 2.6, False)],
-    "sparkles": [([(38, 4), (43, 36), (70, 42), (44, 48), (38, 82), (32, 48), (5, 42), (33, 36), (38, 4)], 3, 2.2, False),
-                 ([(80, 58), (83, 74), (97, 78), (83, 82), (80, 98), (77, 82), (63, 78), (77, 74), (80, 58)], 3, 1.4, False)],
-    "asterisk": [([(50, 6), (50, 94)], 3, 4, False), ([(12, 28), (88, 72)], 3, 4, False), ([(88, 28), (12, 72)], 3, 4, False)],
-    "swirl": [(path(lambda t: (50 + 45 * t ** 0.8 * math.cos(t * TAU * 3.2), 50 + 40 * t ** 0.8 * math.sin(t * TAU * 3.2)), 60), 2, 3, True)],
-    "loops": [(path(lambda t: (6 + 82 * t + 13 * math.sin(t * TAU * 5), 50 - 22 * math.cos(t * TAU * 5)), 80), 2, 2.4, True)],
-    "heart": [(path(lambda t: (50 + 43 * math.sin(t * TAU) ** 3, 46 - 2.7 * (13 * math.cos(t * TAU) - 5 * math.cos(2 * t * TAU) - 2 * math.cos(3 * t * TAU) - math.cos(4 * t * TAU))), 26), 4, 3, True)],
-    "shooting": [(star(cx=73, cy=29, r=25, turn=-70), 4, 2.6, False), ([(54, 44), (6, 82)], 2, 3, False), ([(62, 54), (24, 92)], 2, 3, False), ([(48, 32), (12, 54)], 2, 3, False)],
-    "crosses": [([(8, 10), (36, 40)], 3, 2.4, False), ([(37, 9), (8, 41)], 3, 2.4, False), ([(62, 58), (90, 90)], 3, 2.4, False), ([(91, 58), (61, 90)], 3, 2.4, False)],
-    "burst": [([(50 + 20 * math.cos(a), 50 + 20 * math.sin(a)), (50 + r * math.cos(a), 50 + r * math.sin(a))], 3, 2.4, False)
-              for a, r in ((i * TAU / 9 + 0.2, 46 if i % 2 else 36) for i in range(9))],
-    "dots": [(path(lambda t, x=x, y=y, r=r: (x + r * t * math.cos(t * TAU * 3), y + r * t * math.sin(t * TAU * 3)), 18), 2, 0.6, True)
-             for x, y, r in ((14, 60, 6), (40, 24, 8), (52, 78, 4.5), (72, 48, 6.5), (91, 16, 4))],
+    "heart": [curve(lambda t: (50 + 2.7 * 16 * math.sin(t * TAU) ** 3,
+                               46 - 2.7 * (13 * math.cos(t * TAU) - 5 * math.cos(2 * t * TAU) - 2 * math.cos(3 * t * TAU) - math.cos(4 * t * TAU))))],
+    "spiral": [curve(lambda t: (50 + 44 * t * math.cos(t * TAU * 3.4), 50 + 44 * t * math.sin(t * TAU * 3.4)), 110)],
+    "bolt": [line((60, 4), (24, 54), (48, 52), (36, 97), (78, 38), (52, 41), (60, 4))],
+    "smiley": [arc(50, 50, 44, start=-80, end=290), line((36, 32), (36, 46), steps=5), line((62, 31), (63, 45), steps=5), arc(50, 54, 25, 21, 15, 165)],
+    "flower": [curve(lambda t: (50 + (31 + 14 * math.cos(5 * t * TAU)) * math.cos(t * TAU), 50 + (31 + 14 * math.cos(5 * t * TAU)) * math.sin(t * TAU)), 120), arc(50, 50, 9)],
+    "code": [line((28, 24), (5, 50), (28, 76)), line((60, 14), (41, 88)), line((72, 24), (95, 50), (72, 76))],
+    "headphones": [arc(50, 54, 40, 44, 180, 360), arc(50, 54, 33, 36, 184, 356), arc(14, 70, 9, 17), arc(86, 70, 9, 17), hatch(14, 70, 11, 4), hatch(86, 70, 11, 4)],
+    "pokeball": [arc(50, 50, 45), line((5, 50), (37, 50)), line((63, 50), (95, 50)), arc(50, 50, 13), arc(50, 50, 6),
+                 line((14, 40), (30, 13), (27, 44), (46, 8), (41, 33), (60, 9), (59, 33), (74, 15), (72, 42), (87, 27), (84, 43), steps=6)],
+    "squiggle": [curve(lambda t: (50 + 24 * math.sin(t * TAU * 3), 3 + 94 * t), 90)],
+    "crosses": [line((10, 14), (40, 44)), line((41, 12), (11, 45)), line((58, 60), (88, 90)), line((89, 58), (59, 91))],
 }
 
 
-def draw(points, off, curved):
-    pts = [(x + R(-off, off) * (0.5 if curved else 1), y + R(-off, off) * (0.5 if curved else 1)) for x, y in points]
-    if curved:  # through the middles, so it stays round
-        mids = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(pts, pts[1:])]
-        return f"M{pts[0][0]:.1f} {pts[0][1]:.1f}" + "".join(f"Q{p[0]:.1f} {p[1]:.1f} {m[0]:.1f} {m[1]:.1f}" for p, m in zip(pts[1:], mids[1:]))
-    d = f"M{pts[0][0]:.1f} {pts[0][1]:.1f}"
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):  # each line bows slightly
-        d += f"Q{(x0 + x1) / 2 + R(-2, 2):.1f} {(y0 + y1) / 2 + R(-2, 2):.1f} {x1:.1f} {y1:.1f}"
-    return d
+def shaky(points, size):
+    """The same line, drawn by a hand that wanders a little."""
+    waves = [(random.uniform(0.5, 1) * size, random.uniform(0.02, 0.09), random.uniform(0, TAU)) for _ in range(6)]
+    out, along = [], 0
+    for i, (x, y) in enumerate(points):
+        if i:
+            along += math.dist(points[i - 1], points[i])
+        dx = sum(a * math.sin(along * f + p) for a, f, p in waves[:3]) / 1.6
+        dy = sum(a * math.sin(along * f + p) for a, f, p in waves[3:]) / 1.6
+        out.append((x + dx, y + dy))
+    return out
 
 
-folder = Path(__file__).resolve().parent.parent / "assets/images/doodles"
+random.seed(12)
+folder = Path(__file__).resolve().parent.parent / "assets/images/home/doodles"
 folder.mkdir(parents=True, exist_ok=True)
 for name, strokes in SHAPES.items():
-    body = "".join(f'<path stroke-width="{R(1.5, 2.9):.1f}" d="{draw(p, off, curved)}"/>' for p, times, off, curved in strokes for _ in range(times))
-    (folder / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112" fill="none" stroke="#0d0c0a" stroke-linecap="round" stroke-linejoin="round">{body}</svg>\n')
+    paths = []
+    for stroke in strokes:
+        for width in (4.6, 3.2, 2.2):
+            points = shaky(stroke, 1.9)
+            d = "M" + " ".join(f"{x:.1f} {y:.1f}" for x, y in points)
+            paths.append(f'<path stroke-width="{width}" d="{d}"/>')
+    (folder / f"{name}.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 106 106" fill="none" stroke="#0d0c0a" '
+        f'stroke-linecap="round" stroke-linejoin="round">{"".join(paths)}</svg>\n')
 print(f"{len(SHAPES)} doodles in {folder}")
