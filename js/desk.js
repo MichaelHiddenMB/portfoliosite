@@ -492,6 +492,7 @@ const THINGS = {
   Drawer_Bottom: { label: () => (drawers.Drawer_Bottom ? "Close drawer" : "Bottom drawer"), blocked: zoomingIn, click: () => zoomingIn() || toggleDrawer("Drawer_Bottom") },
   Keyboard: { label: "Keyboard", click: () => { sound.typing(); squish(parts.Keyboard_Keys, 0.5); squish(parts.Keyboard_Keys_Accent, 0.5); } },
   Chair: { label: "Spin the chair", blocked: zoomingIn, click: () => zoomingIn() || spinChair() },
+  Chair_Stand: { blocked: zoomingIn, click: () => THINGS.Chair.click() }, // its neck and wheels, which stay still
   Tissue: { label: "Take a tissue", click: pullTissue },
   Tissue_Box: { click: () => { pullTissue(); squish(parts.Tissue_Box); } },
   Note: {

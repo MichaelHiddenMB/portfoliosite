@@ -437,19 +437,25 @@ clay("Note_Text", [lettering(NOTE_TEXT, .040, .010, NOTE @ T(0, -.008, -.018) @ 
 
 # --- chair, built facing +Y (toward the desk)
 CH = T(-.24, -.80, .03) @ R(-24, "Z")
-group("Chair", CH)
+group("Chair", CH)                                         # turns: seat, back and arms
+group("Chair_Stand", CH)                                   # stays put: neck, legs and wheels
 clay("Chair_Seat", [box(.48, .46, .075, CH @ T(0, .02, .46) @ R(3, "X"), .035, 4)], "charcoal", "Chair", .009, 5, .006, 6, 6, 3000)
 clay("Chair_Back", [box(.46, .07, .33, CH @ T(0, -.245, .70) @ R(10, "X"), .034, 4)], "charcoal", "Chair", .009, 5, .006, 6, 6, 3000)
 clay("Chair_Frame",
      [tube([(s * .16, -.10, .43), (s * .17, -.22, .45), (s * .17, -.265, .56), (s * .17, -.262, .68)], .017, CH) for s in (-1, 1)]
      + [tube([(s * .19, -.25, .70), (s * .275, -.20, .70), (s * .285, .0, .69), (s * .28, .13, .665), (s * .272, .17, .58),
               (s * .24, .14, .455)], .018, CH) for s in (-1, 1)]
-     + [cyl(.035, .30, CH @ T(0, 0, .28)), cyl(.055, .07, CH @ T(0, 0, .13)), cyl(.075, .035, CH @ T(0, 0, .42))]
+     + [cyl(.075, .035, CH @ T(0, 0, .42))],
+     "charcoal", "Chair", .0075, 3, .003, 9, 0, 6000)
+kept = rng.bit_generator.state                             # so the stand doesn't change the random lumps of everything after it
+clay("Chair_Legs",                                         # the neck ends inside the plate under the seat, which hides the joint
+     [cyl(.035, .30, CH @ T(0, 0, .28)), cyl(.055, .07, CH @ T(0, 0, .13))]
      + [tube([(0, 0, .14), (.15 * math.cos(a), .15 * math.sin(a), .135), (.25 * math.cos(a), .25 * math.sin(a), .105),
               (.275 * math.cos(a), .275 * math.sin(a), .06)], .020, CH) for a in np.radians(np.arange(5) * 72 + 18)],
-     "charcoal", "Chair", .0075, 3, .003, 9, 0, 11000)
+     "charcoal", "Chair_Stand", .0075, 3, .003, 9, 0, 5500)
+rng.bit_generator.state = kept
 clay("Chair_Casters", [cyl(.036, .046, CH @ T(.278 * math.cos(a), .278 * math.sin(a), .037) @ R(math.degrees(a) + 60, "Z") @ R(90, "X"), seg=20)
-                       for a in np.radians(np.arange(5) * 72 + 18)], "navy", "Chair", .006, 3, .002, 12, 0, 2200)
+                       for a in np.radians(np.arange(5) * 72 + 18)], "navy", "Chair_Stand", .006, 3, .002, 12, 0, 2200)
 
 # --- ground
 clay("Chair_Mat", [slab(1.02, .92, .30, .035, T(-.22, -.84, .012) @ R(-10, "Z"))], "charcoal", "Ground", .011, 2, .004, 5, 8, 3500)
@@ -687,7 +693,8 @@ for ob in BUILT:
     pn = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get("normal", pn); pn = pn.reshape(-1, 3)
     lt = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_total", lt)
     ax = np.repeat(np.abs(pn).argmax(1), lt)
-    p = co[vi]; o = rng.uniform(0, 1, 2)
+    # the chair legs draw their own number, so the fingerprints on everything after them stay where they were
+    p = co[vi]; o = (np.random.default_rng(1) if ob.name == "Chair_Legs" else rng).uniform(0, 1, 2)
     u = np.where(ax == 0, p[:, 1], p[:, 0]); v = np.where(ax == 2, p[:, 1], p[:, 2])
     while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", (np.stack([u, v], 1) / TILE + o).astype(np.float32).ravel())
