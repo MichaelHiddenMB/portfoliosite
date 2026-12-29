@@ -588,7 +588,7 @@ smiski("Bulb", T(x, y, ground(x, y, 2, "Monitor_Body")) @ R(16, "Z"),
 
 # 2. hugging its knees in the dark under the desk
 x, y = .22, .02
-smiski("Hugging", T(x, y, ground(x, y, .3, "Carpet")) @ R(38, "Z"),
+smiski("Hugging", T(x, y, ground(x, y, .3, "Carpet")) @ R(12, "Z"),
        [ell(.155, .14, .21, T(0, 0, .215) @ R(8, "X"))]
        + [tube([(s * .08, -.02, .08), (s * .09, -.17, .24), (s * .09, -.26, .31), (s * .09, -.30, .18), (s * .09, -.31, .07)], .072) for s in (-1, 1)]
        + [ell(.07, .095, .05, T(s * .09, -.35, .052)) for s in (-1, 1)]
@@ -638,6 +638,36 @@ smiski("Shy", Matrix.Translation((P.translation.x, P.translation.y, sz)) @ R(48,
        tube([(-.345, -.14, .63), (-.35, -.145, .70)], .024),
        tube([(.11, -.02, .52), (.20, -.07, .42), (.10, -.15, .37)], .046)],
        T(-.035, -.02, .77) @ R(-9, "Y"), parent="Chair")
+
+# ------------------------------------------------------------ thought bubbles
+# Built 3x size and parked behind the camera; js/desk.js shows one above a smiski when it's clicked.
+THOUGHTS = {
+    "Bulb":        "im thinking...",
+    "Sleepy":      "I could fall\nasleep up here",
+    "Hugging":     "I wish I wasnt\non the floor",
+    "Shy":         "its so fun when\nthis spins",
+    "Sweater":     "its so chilly in here\nI should put this\nsweater on",
+    "Upside_Down": "I could really use\none of those tissues",
+    "Pen":         "this pen is\nbigger than me",
+}
+for i, (who, words) in enumerate(THOUGHTS.items()):
+    tag = f"Bubble_{who}"; P = T(i * 1.2 - 3.6, -9, 3); group(tag, P)
+    F = P @ R(90, "X")                                     # draw in XY, facing -Y
+    text = lettering(words, .056, .016, F @ T(0, 0, .036))
+    xs = [v.co.x for v in text.verts]; w = max(xs) - min(xs) + .07; h = words.count("\n") * .052 + .11
+    puffs = [slab(w, h, min(w, h) * .45, .062, F)]
+    n = max(3, round(w / .10))
+    for k in range(n):                                     # cloud edge: top and bottom rows, then the ends
+        x = -w / 2 + w * (k + .5) / n
+        for sgn in (-1, 1):
+            rad = .056 + .012 * math.sin(k * 2.1 + sgn + i)
+            puffs.append(ell(rad, rad, .031, F @ T(x, sgn * h / 2, 0)))
+    for sgn in (-1, 1): puffs.append(ell(.058, h * .42, .031, F @ T(sgn * w / 2, 0, 0)))
+    clay(f"{tag}_Cloud", puffs, "paper", tag, .008, 4, .0025, 9, 3, 3500, layer=tag)
+    clay(f"{tag}_Text", [text], "face", tag, .0016, 2, .0006, 30, 0, 1000 + 170 * len(words), layer=tag)
+    low = -h / 2 - .056
+    clay(f"{tag}_Dot_1", [ell(.028, .024, .022, F @ T(-.035, low - .034, 0))], "paper", tag, lump=.001, scale=20, remesh=False, tris=400, layer=tag)
+    clay(f"{tag}_Dot_2", [ell(.017, .015, .014, F @ T(-.012, low - .078, 0))], "paper", tag, lump=.001, scale=20, remesh=False, tris=300, layer=tag)
 
 # ============================================== UVs, shading, tidy origins
 TILE = .55                                                 # meters per texture repeat

@@ -96,6 +96,7 @@ function homeView() {
 
 function flyTo(name, getView, length = 1.3) {
   place = name;
+  hideBubble();
   const p0 = view.pos.clone(), t0 = view.target.clone();
   return animate("camera", length, (t) => {
     const to = getView();
@@ -274,19 +275,78 @@ function pullTissue() {
 }
 
 // ---------- Smiski hunt ----------
+// Each has a clay thought bubble in the model (Bubble_Bulb and so on). The words are in blender/build_desk.py.
+const bubbleOf = (id) => parts[id.replace("Smiski", "Bubble")];
+let bubble = null; // the one showing
+const BUBBLE_SCALE = 1 / 3; // modeled 3x size
+const CLOSER = 0.72; // floats toward the camera so nothing on the desk covers it
+
+function hideBubble() {
+  if (bubble) bubble.visible = false;
+  bubble = null;
+}
+
+// Frames the figure with room for its bubble above, and works out where the bubble goes.
+const box = new THREE.Box3(), basis = new THREE.Matrix4();
+function smiskiView(id) {
+  const { target: mid, pos } = facing(parts[id], SMISKIS[id], 1);
+  const dir = pos.clone().sub(mid);
+  basis.lookAt(pos, mid, V(0, 1, 0));
+  const up = V(0, 0, 0).setFromMatrixColumn(basis, 1);
+  let low = Infinity, high = -Infinity;
+  parts[id].traverse((n) => {
+    if (!n.isMesh) return;
+    box.copy(n.geometry.boundingBox);
+    for (let i = 0; i < 8; i++) {
+      const c = V(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      const y = n.localToWorld(c).sub(mid).dot(up);
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+  });
+  const { min, max } = bubbleOf(id).userData;
+  const at = high + 0.004 - min.y * BUBBLE_SCALE; // bubble origin, so its last dot sits just above the head
+  const top = at + max.y * BUBBLE_SCALE;
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const dist = Math.max(((top - low) * 1.22) / (2 * half), ((max.x - min.x) * BUBBLE_SCALE * 1.3) / (2 * half * camera.aspect), 0.36);
+  const target = mid.clone().addScaledVector(up, (top + low) / 2);
+  return { target, pos: target.clone().addScaledVector(dir, dist), bubbleAt: mid.clone().addScaledVector(up, at) };
+}
+
+function showBubble(id) {
+  hideBubble();
+  bubble = bubbleOf(id);
+  const { pos, bubbleAt } = smiskiView(id);
+  bubble.position.lerpVectors(pos, bubbleAt, CLOSER);
+  bubble.quaternion.copy(camera.quaternion);
+  bubble.scale.setScalar(BUBBLE_SCALE * CLOSER);
+  bubble.visible = true;
+  const name = bubble.name;
+  // Little dot, bigger dot, then the cloud, each with a springy pop.
+  [[`${name}_Dot_2`, 0], [`${name}_Dot_1`, 0.14], [`${name}_Cloud`, 0.3], [`${name}_Text`, 0.3]].forEach(([part, wait]) => {
+    const node = parts[part];
+    animate(part, 0.45 + wait, (_, t) => {
+      const u = Math.max((t * (0.45 + wait) - wait) / 0.45, 0);
+      node.scale.setScalar(Math.max(1 - Math.cos(u * Math.PI * 1.5) * (1 - u) ** 2, 0.001));
+    }, linear);
+  });
+}
+
 const found = new Set(); // each new find pops a little higher
-function clickSmiski(id) {
+async function clickSmiski(id) {
+  found.add(id);
+  sound.pop(1 + found.size * 0.12);
+  hop(parts[id], 0.03);
+  squish(parts[id], 0.2);
   if (place !== id) {
     if (id === "Smiski_Sweater") {
       toggleDrawer("Drawer_Top", false); // it would block the view
       toggleDrawer("Drawer_Bottom", true);
     }
-    lookAt(id, () => facing(parts[id], SMISKIS[id], 0.55));
-  }
-  found.add(id);
-  sound.pop(1 + found.size * 0.12);
-  hop(parts[id], 0.03);
-  squish(parts[id], 0.2);
+    const arrived = await lookAt(id, () => smiskiView(id));
+    if (!arrived || place !== id) return;
+  } else if (running.has("camera")) return; // still on the way
+  showBubble(id);
 }
 
 // ---------- Things you can click ----------
@@ -300,11 +360,6 @@ const THINGS = {
   Drawer_Bottom: { label: () => (drawers.Drawer_Bottom ? "Close drawer" : "Bottom drawer"), click: () => toggleDrawer("Drawer_Bottom") },
   Keyboard: { label: "Keyboard", click: () => { sound.typing(); squish(parts.Keyboard_Keys, 0.5); squish(parts.Keyboard_Keys_Accent, 0.5); } },
   Chair: { label: "Spin the chair", click: spinChair },
-  Pencils: {
-    label: "Pencils",
-    click: () => { sound.pop(1.4); parts.Pencils.children.forEach((p, i) => hop(p, 0.08 + i * 0.03, undefined, 0.5 + i * 0.1)); },
-  },
-  Pencil_Cup: { click: () => { THINGS.Pencils.click(); squish(parts.Pencil_Cup); } },
   Tissue: { label: "Take a tissue", click: pullTissue },
   Tissue_Box: { click: () => { pullTissue(); squish(parts.Tissue_Box); } },
   Note: {
@@ -317,8 +372,8 @@ const THINGS = {
   Note_Pin: { click: () => THINGS.Note.click() },
   Note_Text: { click: () => THINGS.Note.click() },
 };
-for (const id of Object.keys(SMISKIS)) THINGS[id] = { click: () => clickSmiski(id) };
-// Anything not listed (desk, walls, tape, carpet) does nothing when clicked.
+for (const id of Object.keys(SMISKIS)) THINGS[id] = { smiski: true, click: () => clickSmiski(id) };
+// Anything not listed (desk, walls, tape, pencils, carpet) does nothing when clicked.
 function thingAt(object) {
   for (let n = object; n; n = n.parent) {
     if (THINGS[n.name]) return THINGS[n.name];
@@ -334,6 +389,18 @@ function pick(x, y) {
   ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
   const hit = ray.intersectObject(parts.root, true)[0];
   return hit ? thingAt(hit.object) : null;
+}
+// Smiskis are tiny from the opening view, so a near miss still counts.
+function pickNearSmiski(x, y, reach) {
+  const exact = pick(x, y);
+  if (place !== "home" || exact?.smiski) return exact;
+  for (const d of [reach / 2, reach]) {
+    for (let a = 0; a < 8; a++) {
+      const near = pick(x + d * Math.cos((a * Math.PI) / 4), y + d * Math.sin((a * Math.PI) / 4));
+      if (near?.smiski) return near;
+    }
+  }
+  return exact;
 }
 function hover() {
   const thing = pointer.inside && !pointer.down?.drag ? pick(pointer.x, pointer.y) : null;
@@ -358,7 +425,7 @@ ui.canvas.addEventListener("pointerup", (e) => {
   const d = pointer.down;
   pointer.down = null;
   if (!d || d.drag || !parts) return;
-  const thing = pick(e.clientX, e.clientY);
+  const thing = pickNearSmiski(e.clientX, e.clientY, e.pointerType === "touch" ? 16 : 10);
   if (thing) thing.click();
   else goHome();
 });
@@ -391,6 +458,19 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
     if (n.isMesh) n.castShadow = n.receiveShadow = true;
   });
   parts.Screen.castShadow = false;
+  for (const id of Object.keys(SMISKIS)) {
+    const b = bubbleOf(id);
+    b.quaternion.identity();
+    b.updateMatrixWorld(true);
+    const size = new THREE.Box3().setFromObject(b).translate(b.position.clone().negate());
+    Object.assign(b.userData, { min: size.min, max: size.max });
+    b.visible = false;
+    b.traverse((n) => { n.castShadow = n.receiveShadow = false; n.raycast = () => {}; n.renderOrder = 2; });
+    // Draw the bubble last, over everything, so nothing can poke in front of the words.
+    const first = parts[`${b.name}_Dot_2`];
+    first.renderOrder = 1;
+    first.onBeforeRender = (r) => r.clearDepth();
+  }
   parts.Headphones.traverse((n) => { n.frustumCulled = false; });
   phonesRest.pos.copy(parts.Headphones.position);
   phonesRest.quat.copy(parts.Headphones.quaternion);
