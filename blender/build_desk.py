@@ -258,14 +258,20 @@ def evaluated(ob):
     old = ob.data; ob.modifiers.clear(); ob.data = me
     bpy.data.meshes.remove(old)
 
-def clay(name, parts, mat, grp, voxel=.01, smooth=4, lump=.004, scale=5., dents=0, tris=3000, remesh=True, layer=""):
+def clay(name, parts, mat, grp, voxel=.01, smooth=4, lump=.004, scale=5., dents=0, tris=3000, remesh=True, layer="", cut=()):
     """Fuse parts into one soft lump, wobble it, press some dents in, then thin it out.
-    Parts that move get a layer, so they only pick up contact shading from each other."""
+    Parts that move get a layer, so they only pick up contact shading from each other.
+    cut: shapes to hollow out before the clay is softened."""
     me = bpy.data.meshes.new(name); bm = bmesh.new()
     for p in parts:
         t = bpy.data.meshes.new("t"); p.to_mesh(t); bm.from_mesh(t); p.free(); bpy.data.meshes.remove(t)
     bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new(name, me); col.objects.link(ob)
+    for c in cut:
+        cm = bpy.data.meshes.new("cut"); c.to_mesh(cm); c.free()
+        co_ = bpy.data.objects.new("cut", cm); col.objects.link(co_)
+        m = ob.modifiers.new("c", "BOOLEAN"); m.operation = "DIFFERENCE"; m.solver = "EXACT"; m.object = co_
+        evaluated(ob); bpy.data.objects.remove(co_)
     if remesh:
         m = ob.modifiers.new("r", "REMESH"); m.mode = "VOXEL"; m.voxel_size = voxel
         m = ob.modifiers.new("s", "SMOOTH"); m.factor = .5; m.iterations = smooth
@@ -297,15 +303,17 @@ TOP = .76                                                  # desk surface height
 
 # --- desk
 clay("Desk_Top", [box(1.86, .84, .085, T(0, 0, TOP - .0425), .042, 5)], "white", "Desk", .012, 5, .006, 4, 14, 7000)
-clay("Desk_Pedestal_R", [box(.47, .74, .50, T(.655, .01, .435), .065, 5)], "white", "Desk", .012, 4, .006, 5, 8, 4000)
+# the right pedestal is hollow: one opening per drawer, slightly bigger than its tray
+clay("Desk_Pedestal_R", [box(.47, .72, .50, T(.655, .02, .435), .05, 5)], "white", "Desk", .008, 3, .004, 5, 0, 9000,
+     cut=[box(.402, .52, hi - lo, T(.655, -.25, (lo + hi) / 2), .01) for lo, hi in ((.227, .480), (.540, .654))])
 group("Desk")
 for n, z, h, seed in (("Top", .595, .145, 8), ("Bottom", .36, .30, 7)):
     D = f"Drawer_{n}"; group(D, T(.655, -.37, z), "Desk")
-    clay(f"{D}_Front", [box(.43, .05, h, T(.655, -.37, z), .024, 5)], "white", D, .008, 3, .0045, seed, 5, 2400, layer=D)
+    clay(f"{D}_Front", [box(.43, .05, h, T(.655, -.37, z), .015, 5)], "white", D, .008, 3, .0045, seed, 5, 2400, layer=D)
     hz = z + (.005 if n == "Top" else .07)
     clay(f"{D}_Handle", [tube([(.575, -.395, hz), (.59, -.42, hz), (.655, -.427, hz), (.72, -.42, hz), (.735, -.395, hz)], .013)],
          "charcoal", D, .005, 2, .002, 14, 0, 700, layer=D)
-    th, lo = h - .035, z - h / 2 + .012                    # tray, hidden inside the pedestal until pulled
+    th, lo = h - .035, z - h / 2 + .028                    # tray, slides in and out of the pedestal opening
     clay(f"{D}_Tray", [box(.38, .33, .018, T(.655, -.19, lo + .009), .006)]
          + [box(.018, .33, th * .8, T(.655 + s * .181, -.19, lo + th * .4), .006) for s in (-1, 1)]
          + [box(.38, .018, th * .8, T(.655, -.034, lo + th * .4), .006)], "cream", D, .006, 2, .002, 8, 0, 2600, layer=D)
@@ -494,8 +502,8 @@ def crumple(name, x, y, z, rad):
     for v in bm.verts:
         v.co *= rad * (.86 + .55 * abs(noise.noise(v.co * 2.1 + o)) + .12 * noise.noise(v.co * 5 + o))
     bm.transform(T(x, y, z)); clay(name, [bm], "paper", "Drawer_Top", lump=.001, scale=20, remesh=False, tris=1000, layer="Drawer_Top")
-crumple("Drawer_Top_Paper_1", .57, -.27, .58, .036)
-crumple("Drawer_Top_Paper_2", .69, -.24, .58, .034)
+crumple("Drawer_Top_Paper_1", .57, -.27, .594, .034)
+crumple("Drawer_Top_Paper_2", .69, -.24, .594, .032)
 
 # -------------------------------------------------------------------- smiskis
 # Drawn at height 1, facing -Y, feet at z=0, then scaled to SMI meters.
@@ -551,8 +559,8 @@ smiski("Hugging", T(x, y, ground(x, y, .3, "Carpet")) @ R(38, "Z"),
        T(0, -.06, .57) @ R(6, "X"))
 
 # 3. stuck in its sweater, standing on a stack of paper in the bottom drawer
-clay("Drawer_Bottom_Papers", [box(.30, .22, .16, T(.655, -.19, .315), .012)], "paper", "Drawer_Bottom", .008, 2, .003, 9, 3, 1500, layer="Drawer_Bottom")
-smiski("Sweater", T(.62, -.20, .392) @ R(20, "Z"), legs() + [torso()], T(0, 0, .76),
+clay("Drawer_Bottom_Papers", [box(.30, .22, .09, T(.655, -.19, .291), .012)], "paper", "Drawer_Bottom", .008, 2, .003, 9, 3, 1500, layer="Drawer_Bottom")
+smiski("Sweater", T(.62, -.20, .333) @ R(20, "Z"), legs() + [torso()], T(0, 0, .76),
        [("Sweater", "leaf", [ell(.20, .185, .125, T(0, -.02, .565)), ell(.17, .155, .10, T(0, -.01, .47)),
                              tube([(-.12, -.08, .58), (-.25, -.12, .66), (-.34, -.12, .80)], .062),
                              tube([(.12, -.08, .56), (.20, -.17, .52), (.10, -.24, .50)], .058)]),

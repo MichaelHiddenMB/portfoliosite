@@ -12,7 +12,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SMISKIS = {
   Smiski_Bulb: V(0.1, 0.8, 1), // on the monitor
   Smiski_Hugging: V(0, 0.25, 1), // under the desk
-  Smiski_Sweater: V(0.1, 1.0, 1), // in the bottom drawer
+  Smiski_Sweater: V(0.1, 1.35, 1), // in the bottom drawer
   Smiski_Pen: V(-0.1, 0.75, 1), // by the pencil cup
   Smiski_Sleepy: V(-0.25, 0.3, 1), // on the wall
   Smiski_Upside_Down: V(0.1, 0.45, 1), // behind the tissues
@@ -277,7 +277,10 @@ function pullTissue() {
 const found = new Set(); // each new find pops a little higher
 function clickSmiski(id) {
   if (place !== id) {
-    if (id === "Smiski_Sweater") toggleDrawer("Drawer_Bottom", true);
+    if (id === "Smiski_Sweater") {
+      toggleDrawer("Drawer_Top", false); // it would block the view
+      toggleDrawer("Drawer_Bottom", true);
+    }
     lookAt(id, () => facing(parts[id], SMISKIS[id], 0.55));
   }
   found.add(id);
