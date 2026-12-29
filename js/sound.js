@@ -1,4 +1,4 @@
-// All sound is made in the browser, so there are no audio files to license.
+// Everything except the keyboard is made in the browser.
 // To use your own song instead, put it in assets/audio/ and set its path here:
 const SONG = ""; // e.g. "assets/audio/song.mp3"
 
@@ -58,10 +58,38 @@ export function thud() {
   note(150, ctx.currentTime, 0.16, { gain: 0.2, attack: 0.004, bend: 0.5 });
 }
 
-export function typing() {
+// ---------- Keyboard: real switches ----------
+// "Wallhack K-001" by enxircy, recorded by Euphrao's stuff, CC BY 4.0
+// https://mechvibes.com/sound-packs/wallhack-k-001
+// One file, one key every 0.2 seconds: ten letters, then space, then enter.
+const KEY_LENGTH = 0.2;
+const LETTERS = 10, SPACE = 10, ENTER = 11;
+const keyFile = fetch("assets/audio/keyboard.wav").then((r) => r.arrayBuffer()).catch(() => null);
+let keySounds;
+
+export async function typing() {
   start();
-  for (let i = 0; i < 9; i++) {
-    hiss(ctx.currentTime + i * 0.075 + Math.random() * 0.03, 0.03, 0.35, 1800 + Math.random() * 1600);
+  keySounds ??= keyFile.then((data) => data && ctx.decodeAudioData(data));
+  const buffer = await keySounds;
+  if (!buffer) return;
+
+  // A short burst: random letters, a space partway through, and enter to finish.
+  const count = 7 + Math.floor(Math.random() * 4);
+  const space = 3 + Math.floor(Math.random() * 3);
+  let at = ctx.currentTime + 0.01, last = -1;
+  for (let i = 0; i <= count; i++) {
+    let k = Math.floor(Math.random() * LETTERS);
+    if (k === last) k = (k + 1) % LETTERS;
+    if (i === space) k = SPACE;
+    if (i === count) k = ENTER;
+    last = k;
+    const s = ctx.createBufferSource();
+    const g = ctx.createGain();
+    s.buffer = buffer;
+    g.gain.value = 0.5 + Math.random() * 0.2;
+    s.connect(g).connect(master);
+    s.start(at, k * KEY_LENGTH, KEY_LENGTH);
+    at += i === count - 1 ? 0.2 : 0.075 + Math.random() * 0.075;
   }
 }
 

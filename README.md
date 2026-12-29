@@ -38,3 +38,7 @@ blender -b -P blender/build_desk.py
 ```
 
 This regenerates `blender/desk.blend` and `assets/models/desk.glb`. It overwrites hand edits to `desk.blend`, so save those under another name.
+
+## Credits
+
+Keyboard sounds in `assets/audio/keyboard.wav` are cut from [Wallhack K-001](https://mechvibes.com/sound-packs/wallhack-k-001) by enxircy, recorded by Euphrao's stuff, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Twelve keys were trimmed, mixed to mono, and leveled. Keep this credit (also on `fun.html`) while the sounds are in use.
