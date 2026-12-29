@@ -6,48 +6,137 @@
   <title>Michael McCarroll</title>
   <meta name="description" content="Personal site of Michael McCarroll: links, projects, and more.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <!-- Changed this page, style.css, main.js or anything in data/? Raise the ?v= numbers here,
+       and the one after home.html in js/desk.js, so browsers don't mix new files with old saved ones. -->
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
-  <header class="site-header">
-    <a class="logo" href="home.html">MM</a>
-    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
-    <nav class="site-nav">
-      <a href="home.html">Home</a>
-      <a href="about.html">About</a>
-      <a href="projects.html">Projects</a>
-      <a href="fun.html">Fun</a>
-      <a class="to-desk" href="index.html">Desk</a>
-    </nav>
-  </header>
+  <!-- Each link scrolls to the section with that id (js/main.js) -->
+  <nav class="bar" aria-label="Sections">
+    <a href="#home" aria-current="true">Home</a>
+    <a href="#about">About</a>
+    <a href="#projects">Projects</a>
+    <a href="#fun">Fun</a>
+    <a href="#links">Links</a>
+    <a class="to-desk" href="index.html">Desk</a>
+  </nav>
 
-  <main class="container">
-    <section class="hero">
-      <img class="avatar" src="assets/images/avatar.svg" alt="Michael McCarroll">
-      <h1>Hi, I'm Michael.</h1>
-      <p class="tagline">A one-line description of who you are and what you do.</p>
+  <main>
+    <section class="sheet" id="home" tabindex="-1">
+      <div class="inner hero">
+        <div>
+          <h1 aria-label="Hi, I'm Michael.">
+            <span class="hello" aria-hidden="true">Hi, I'm</span>
+            <span class="name" aria-hidden="true"><span>M</span><span>i</span><span>c</span><span>h</span><span>a</span><span>e</span><span>l</span></span>
+          </h1>
+          <p class="tagline scrap">A one-line description of who you are and what you do.</p>
+        </div>
+        <figure class="scrap taped polaroid">
+          <img src="assets/images/avatar.svg" alt="Photo of Michael McCarroll">
+          <figcaption>Michael McCarroll</figcaption>
+        </figure>
+      </div>
     </section>
 
-    <section>
-      <h2>Links</h2>
-      <!-- Filled from data/links.js -->
-      <ul class="link-list" id="link-list"></ul>
+    <section class="sheet" id="about" tabindex="-1">
+      <div class="inner">
+        <h2>About me</h2>
+        <div class="scrap taped letter">
+          <p>A few paragraphs about you: where you're from, what you're studying or working on, and what you care about.</p>
+          <p>What you're looking for right now: internships, jobs, collaborators, or just people to talk to.</p>
+        </div>
+
+        <h3 class="label">Skills</h3>
+        <ul class="stickers">
+          <li>Skill one</li>
+          <li>Skill two</li>
+          <li>Skill three</li>
+        </ul>
+
+        <h3 class="label">Experience</h3>
+        <div class="tickets">
+          <div class="scrap ticket">
+            <span class="when">2025 – Present</span>
+            <div><h3>Role · Place</h3><p>What you did there, in a sentence or two.</p></div>
+          </div>
+          <div class="scrap ticket">
+            <span class="when">2024</span>
+            <div><h3>Role · Place</h3><p>What you did there, in a sentence or two.</p></div>
+          </div>
+        </div>
+
+        <h3 class="label">Education</h3>
+        <div class="tickets">
+          <div class="scrap ticket">
+            <span class="when">Year – Year</span>
+            <div><h3>School</h3><p>Degree, focus, anything notable.</p></div>
+          </div>
+        </div>
+
+        <!-- Drop resume.pdf into assets/ and this link works -->
+        <a class="button" href="assets/resume.pdf">Download résumé</a>
+      </div>
     </section>
 
-    <section>
-      <h2>Featured projects</h2>
-      <!-- Shows projects marked featured: true in data/projects.js -->
-      <div class="project-grid" id="featured-projects"></div>
-      <p><a class="more" href="projects.html">See all projects →</a></p>
+    <section class="sheet" id="projects" tabindex="-1">
+      <div class="inner">
+        <h2>Projects</h2>
+        <!-- Both are filled from data/projects.js. featured: true gets the starburst. -->
+        <div class="filters" id="project-filters"></div>
+        <div class="project-grid" id="all-projects"></div>
+      </div>
+    </section>
+
+    <section class="sheet" id="fun" tabindex="-1">
+      <div class="inner">
+        <h2>The fun stuff</h2>
+        <div class="fun-top">
+          <div class="scrap taped now">
+            <h3>Currently</h3>
+            <ul>
+              <li><span>Listening to</span> Album or artist</li>
+              <li><span>Reading</span> Book title</li>
+              <li><span>Playing</span> Game</li>
+              <li><span>Watching</span> Show or movie</li>
+            </ul>
+          </div>
+          <!-- Click to go through the facts (edit the list in js/main.js) -->
+          <button class="fact" id="fact-card" type="button"><span id="fact-text" aria-live="polite">Click me for a random fact.</span></button>
+        </div>
+
+        <h3 class="label">Favorites</h3>
+        <div class="favs">
+          <div class="scrap fav"><span>Food</span>Something</div>
+          <div class="scrap fav"><span>Place</span>Somewhere</div>
+          <div class="scrap fav"><span>Movie</span>Something</div>
+          <div class="scrap fav"><span>Hobby</span>Something</div>
+        </div>
+
+        <h3 class="label">Gallery</h3>
+        <!-- Put pictures in assets/images/ and swap each blank div for an <img> -->
+        <div class="gallery">
+          <figure class="scrap taped polaroid"><div class="blank"></div><figcaption>photo</figcaption></figure>
+          <figure class="scrap taped polaroid"><div class="blank"></div><figcaption>photo</figcaption></figure>
+          <figure class="scrap taped polaroid"><div class="blank"></div><figcaption>photo</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet" id="links" tabindex="-1">
+      <div class="inner">
+        <h2>Links</h2>
+        <!-- Filled from data/links.js -->
+        <ul class="link-list" id="link-list"></ul>
+      </div>
+      <footer class="foot scrap">
+        <p>© <span id="year"></span> Michael McCarroll</p>
+        <p>Desk keyboard sounds: <a href="https://mechvibes.com/sound-packs/wallhack-k-001" target="_blank" rel="noopener">Wallhack K-001</a> by enxircy, recorded by Euphrao's stuff (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), trimmed.</p>
+      </footer>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <p>© <span id="year"></span> Michael McCarroll</p>
-  </footer>
-
-  <script src="data/links.js"></script>
-  <script src="data/projects.js"></script>
-  <script src="js/main.js"></script>
+  <script src="data/links.js?v=2"></script>
+  <script src="data/projects.js?v=2"></script>
+  <script src="js/main.js?v=2"></script>
 </body>
 </html>

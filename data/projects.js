@@ -1,4 +1,4 @@
-// Your projects. featured: true shows a project on the home page too.
+// Your projects. featured: true puts a starburst on it.
 // image is optional: put the file in assets/images/ and use "assets/images/name.png".
 window.PROJECTS = [
   {

@@ -1,4 +1,4 @@
-// ---------- Fun facts (fun.html) ----------
+// ---------- Fun facts ----------
 const FACTS = [
   "Fun fact one goes here.",
   "Fun fact two goes here.",
@@ -23,34 +23,45 @@ function makeLink(label, url) {
   return a;
 }
 
-// ---------- Every page: nav and footer ----------
+// ---------- Top bar ----------
 // Inside the desk monitor, the "Desk" link zooms back out instead of reloading the desk.
 if (window.parent !== window && window.parent.desk) {
-  document.querySelector(".to-desk")?.addEventListener("click", (e) => {
+  document.querySelector(".to-desk").addEventListener("click", (e) => {
     e.preventDefault();
     window.parent.desk.home();
   });
 }
 
-const currentPage = location.pathname.split("/").pop() || "home.html";
-document.querySelectorAll(".site-nav a").forEach((a) => {
-  if (a.getAttribute("href") === currentPage) a.setAttribute("aria-current", "page");
+const bar = document.querySelector(".bar");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const sectionLinks = [...bar.querySelectorAll('a[href^="#"]')];
+sectionLinks.forEach((a) => {
+  const section = document.querySelector(a.hash);
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    const top = section.id === "home" ? 0 : section.getBoundingClientRect().top + scrollY - bar.offsetHeight;
+    scrollTo({ top, behavior: calm.matches ? "auto" : "smooth" });
+    section.focus({ preventScroll: true }); // so Tab carries on from there
+    history.replaceState(null, "", a.hash); // the Back button still leaves the site in one press
+  });
 });
 
-const navToggle = document.querySelector(".nav-toggle");
-const siteNav = document.querySelector(".site-nav");
-if (navToggle && siteNav) {
-  navToggle.addEventListener("click", () => {
-    const open = siteNav.classList.toggle("open");
-    navToggle.setAttribute("aria-expanded", String(open));
-    navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-  });
-}
+// Mark the section crossing the middle of the window.
+const watcher = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    for (const a of sectionLinks) {
+      if (a.hash === `#${target.id}`) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    }
+  }
+}, { rootMargin: "-49% 0px -50% 0px" });
+document.querySelectorAll(".sheet").forEach((s) => watcher.observe(s));
 
 const year = document.getElementById("year");
 if (year) year.textContent = new Date().getFullYear();
 
-// ---------- Links (home.html) ----------
+// ---------- Links ----------
 const linkList = document.getElementById("link-list");
 if (linkList) {
   (window.LINKS || []).forEach(({ label, url }) => {
@@ -60,19 +71,24 @@ if (linkList) {
   });
 }
 
-// ---------- Projects (home.html and projects.html) ----------
+// ---------- Projects ----------
 function projectCard(project) {
-  const card = el("article", "project-card");
+  const card = el("article", "scrap project");
   if (project.image) {
     const img = el("img");
     img.src = project.image;
     img.alt = project.title;
     img.loading = "lazy";
     card.append(img);
+  } else {
+    const art = el("div", `art art-${projects.indexOf(project) % 3}`, project.title.split(" ").pop()[0]);
+    art.setAttribute("aria-hidden", "true");
+    card.append(art);
   }
+  if (project.featured) card.append(el("span", "star", "Featured"));
   card.append(el("h3", "", project.title), el("p", "", project.description));
 
-  const tags = el("ul", "tag-list");
+  const tags = el("ul", "tags");
   (project.tags || []).forEach((tag) => tags.append(el("li", "", tag)));
   card.append(tags);
 
@@ -86,9 +102,6 @@ function projectCard(project) {
 }
 
 const projects = window.PROJECTS || [];
-
-const featured = document.getElementById("featured-projects");
-if (featured) featured.append(...projects.filter((p) => p.featured).map(projectCard));
 
 const allProjects = document.getElementById("all-projects");
 const filters = document.getElementById("project-filters");
@@ -112,7 +125,7 @@ if (allProjects && filters) {
   show("all");
 }
 
-// ---------- Random fact card (fun.html) ----------
+// ---------- Random fact card ----------
 const factCard = document.getElementById("fact-card");
 if (factCard) {
   const factText = document.getElementById("fact-text");

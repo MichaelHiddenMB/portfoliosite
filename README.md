@@ -21,13 +21,11 @@ Then go to http://localhost:8000. VS Code's Live Server works too.
 | `js/binder.js` | The binder: its cover and draggable pages |
 | `js/sound.js` | Click sounds and headphone music; `SONG` at the top picks the file |
 | `css/desk.css` | Page around the 3D desk |
-| `home.html` | Home: intro, links, featured projects (shown on the desk monitor) |
-| `about.html` | About me |
-| `projects.html` | All projects, with tag filters |
-| `fun.html` | Fun about me |
-| `css/style.css` | Styling for those pages; colors and fonts are at the top |
-| `css/monitor.css` | Windows 95 pointers for those pages when they show on the desk monitor |
-| `js/main.js` | Menu, rendering, and the fun facts list |
+| `home.html` | The whole site on one page: Home, About, Projects, Fun, Links (shown on the desk monitor) |
+| `about.html`, `projects.html`, `fun.html` | Only send old links to the right section of `home.html` |
+| `css/style.css` | The scrapbook look; colors and fonts are at the top |
+| `css/monitor.css` | Windows 95 pointers for the site when it shows on the desk monitor |
+| `js/main.js` | Top bar scrolling, projects and links, and the fun facts list |
 | `data/links.js` | Your links |
 | `data/projects.js` | Your projects |
 | `data/cards.js` | Cards in the binder, in page order (images in `assets/cards/`) |
@@ -46,6 +44,8 @@ This regenerates `blender/desk.blend` and `assets/models/desk.glb`. It overwrite
 
 ## Credits
 
-Keyboard sounds in `assets/audio/keyboard.wav` are cut from [Wallhack K-001](https://mechvibes.com/sound-packs/wallhack-k-001) by enxircy, recorded by Euphrao's stuff, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Twelve keys were trimmed, mixed to mono, and leveled. Keep this credit (also on `fun.html`) while the sounds are in use.
+Keyboard sounds in `assets/audio/keyboard.wav` are cut from [Wallhack K-001](https://mechvibes.com/sound-packs/wallhack-k-001) by enxircy, recorded by Euphrao's stuff, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Twelve keys were trimmed, mixed to mono, and leveled. Keep this credit (also at the bottom of `home.html`) while the sounds are in use.
+
+Fonts are [Bowlby One](https://fonts.google.com/specimen/Bowlby+One) and [Shantell Sans](https://fonts.google.com/specimen/Shantell+Sans), both under the SIL Open Font License.
 
 Card images come from [TCGdex](https://tcgdex.dev), the [Pokémon TCG API](https://pokemontcg.io), and TCGplayer via [TCGCSV](https://tcgcsv.com); the Chinese cards are cropped from collection screenshots. Card art is © Pokémon/Nintendo/Creatures/GAME FREAK.
