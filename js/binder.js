@@ -1,4 +1,5 @@
-// The pages inside the card binder. The cards themselves are listed in data/cards.js.
+// The card binder: its cover and pages, and how they move when dragged.
+// The cards themselves are listed in data/cards.js.
 import * as THREE from "../vendor/three.min.js";
 import { CARDS } from "../data/cards.js";
 
@@ -9,15 +10,18 @@ const GAP = 0.0004; // between stacked pages
 const CARD = { w: 0.063, h: 0.088, stepX: 0.069, stepY: 0.0965, x: 0.127 }; // meters; x is the middle column, from the rings
 const PAPER = "#3a3e46";
 const RINGS = [-0.11, 0, 0.11];
+const HOLE = 0.017; // from the hinge; same as the ring radius in blender/build_desk.py
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp = (t) => Math.min(Math.max(t, 0), 1);
 
 // ---------- Drawing a side: nine pockets on one picture ----------
+// Decoded in the background, so drawing a side later doesn't hold up the animation.
 function loadImage(card) {
-  const img = new Image();
-  img.src = `assets/cards/${card.file}`;
-  return img.decode().then(() => img, () => null);
+  return fetch(`assets/cards/${card.file}`)
+    .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+    .then((blob) => createImageBitmap(blob))
+    .catch(() => null); // leaves the pocket empty
 }
 
 function drawSide(side, page, images) {
@@ -34,7 +38,7 @@ function drawSide(side, page, images) {
   g.fillStyle = "#16181c";
   for (const y of RINGS) {
     g.beginPath();
-    g.arc(fromRings(0.017), (page.h / 2 + y) * px, 0.0042 * px, 0, 7);
+    g.arc(fromRings(HOLE), (page.h / 2 + y) * px, 0.0046 * px, 0, 7);
     g.fill();
   }
   for (let i = 0; i < PER_SIDE; i++) {
@@ -56,8 +60,11 @@ function drawSide(side, page, images) {
   return canvas;
 }
 
-// ---------- The sheets ----------
-export function makePages(parent, hinge, page, renderer) {
+// ---------- Cover and sheets ----------
+// Each is a "leaf": t is 0 lying on the right, 1 turned over to the left.
+// hinge and page are in the Binder node's own space. on = { page, land }: called for sounds.
+export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
+  const parent = parts.Binder;
   const index = [], backIndex = [];
   for (let i = 0; i < STEPS; i++) {
     const a = i * 2, b = a + 1, c = a + 2, d = a + 3; // a, c far edge; b, d near edge
@@ -65,8 +72,16 @@ export function makePages(parent, hinge, page, renderer) {
     backIndex.push(a, c, b, c, d, b);
   }
 
+  function texture(canvas) {
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return map;
+  }
+  const empty = [texture(drawSide(0, page)), texture(drawSide(1, page))]; // shown until the cards arrive
+
   // One face of a sheet. Both faces share the same points.
-  function face(position, isBack) {
+  function face(sheet, position, isBack) {
     const count = (STEPS + 1) * 2;
     const geo = new THREE.BufferGeometry();
     const uv = new Float32Array(count * 2);
@@ -80,125 +95,243 @@ export function makePages(parent, hinge, page, renderer) {
     geo.setIndex(isBack ? backIndex : index);
     // Big enough for any pose, so clicks and culling keep working while it turns.
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), page.w + page.h);
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: PAPER, roughness: 0.6 }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: empty[+isBack], roughness: 0.6 }));
     mesh.castShadow = !isBack;
     mesh.receiveShadow = true;
+    mesh.userData.leaf = sheet;
     return mesh;
   }
 
+  const leaf = (extra) => ({ t: 0, to: 0, speed: 0, bend: 0, held: null, ...extra });
   const sheets = Array.from({ length: SHEETS }, (_, i) => {
     const position = new THREE.BufferAttribute(new Float32Array((STEPS + 1) * 6), 3);
-    const sheet = { i, t: 0, to: 0, position, node: new THREE.Group(), faces: [face(position, false), face(position, true)] };
+    const sheet = leaf({ i, width: page.w, hingeX: hinge.x, stiffness: 10, position, node: new THREE.Group() });
+    sheet.faces = [face(sheet, position, false), face(sheet, position, true)];
     sheet.node.add(...sheet.faces);
     sheet.node.position.copy(hinge);
     sheet.node.visible = false;
     parent.add(sheet.node);
-    pose(sheet, 0);
+    sheet.pose = () => poseSheet(sheet);
+    sheet.trace = (t, visit) => traceSheet(sheet, t, visit);
+    sheet.pose();
     return sheet;
   });
 
-  // t: 0 flat on the right, 1 flat on the left. The outer edge trails behind, so the page curls.
-  function pose(sheet, t) {
-    sheet.t = t;
-    const { position, i } = sheet;
-    const [front, back] = sheet.faces.map((f) => f.geometry.attributes.normal);
-    const curl = Math.sin(Math.PI * t) * 0.9, over = smooth(t);
-    const y0 = (1 - over) * (SHEETS - i) * GAP + over * (i + 1) * GAP;
+  // Walks along a sheet from the hinge out, giving each point and the angle there.
+  // It bows behind its own motion and droops a little under its own weight.
+  function traceSheet(sheet, t, visit) {
+    const lift = Math.sin(Math.PI * t), droop = 0.3 * Math.cos(Math.PI * t), over = smooth(t);
+    const y0 = (1 - over) * (SHEETS - sheet.i) * GAP + over * (sheet.i + 1) * GAP;
     let x = 0, y = 0;
     for (let k = 0; k <= STEPS; k++) {
       const s = k / STEPS;
-      const angle = Math.PI * t - curl * (s - 0.4);
+      const angle = Math.PI * t - lift * (sheet.bend * (s - 0.4) + droop * s);
       if (k > 0) {
         x += (Math.cos(angle) * page.w) / STEPS;
         y += (Math.sin(angle) * page.w) / STEPS;
       }
       // Turned pages sag onto the open cover, which lies lower than the paper stack.
-      const sag = over * 0.013 * smooth(s);
-      position.setXYZ(k * 2, x, y0 + y - sag, -page.h / 2);
-      position.setXYZ(k * 2 + 1, x, y0 + y - sag, page.h / 2);
+      const tuck = k ? 0 : -0.002; // reaches just past the fold, so no gap shows between two pages
+      visit(k, x + Math.cos(angle) * tuck, y0 + y + Math.sin(angle) * tuck - over * 0.013 * smooth(s), angle);
+    }
+  }
+
+  function poseSheet(sheet) {
+    const { position } = sheet;
+    const [front, back] = sheet.faces.map((f) => f.geometry.attributes.normal);
+    traceSheet(sheet, sheet.t, (k, x, y, angle) => {
       const nx = -Math.sin(angle), ny = Math.cos(angle);
+      position.setXYZ(k * 2, x, y, -page.h / 2);
+      position.setXYZ(k * 2 + 1, x, y, page.h / 2);
       for (const v of [k * 2, k * 2 + 1]) {
         front.setXYZ(v, nx, ny, 0);
         back.setXYZ(v, -nx, -ny, 0);
       }
-    }
+    });
     position.needsUpdate = front.needsUpdate = back.needsUpdate = true;
+  }
+
+  const coverNode = parts.Binder_Cover, coverY = coverNode.position.y;
+  const cover = leaf({ width: 0.27, hingeX: coverNode.position.x, stiffness: 8 });
+  cover.pose = () => {
+    coverNode.rotation.z = Math.PI * 0.985 * cover.t;
+    // The spine is as thick as the binder, so the cover drops to the desk as it turns.
+    coverNode.position.y = coverY - 0.036 * cover.t;
+    parts.Binder_Spine_Hinge.scale.y = 1 - 0.45 * cover.t; // out of the way of the turned pages
+  };
+  const leaves = [cover, ...sheets]; // in order: each one must stay ahead of the next
+
+  // Where a point on a leaf (s: 0 hinge, 1 outer edge) shows on screen, left to right, at a given t.
+  const spot = new THREE.Vector3();
+  function screenX(l, t, s, z) {
+    if (l === cover) {
+      const a = Math.PI * 0.985 * t;
+      spot.set(l.hingeX + Math.cos(a) * s * l.width, coverY - 0.036 * t + Math.sin(a) * s * l.width, z);
+    } else {
+      const at = Math.round(s * STEPS);
+      l.trace(t, (k, x, y) => { if (k === at) spot.set(hinge.x + x, hinge.y + y, z); });
+    }
+    return parent.localToWorld(spot).project(camera).x;
   }
 
   // ---------- Pictures: only the pages near the open one are kept ----------
   let current = 0; // sheets turned to the left
-  let shown = false;
   const loaded = new Map(); // side number -> texture, or null while loading
+  const ready = []; // cards fetched, waiting for a calm frame to be drawn
 
-  function paint(side, canvas) {
-    const mat = sheets[side >> 1].faces[side % 2].material;
-    const map = canvas && new THREE.CanvasTexture(canvas);
-    if (map) {
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    }
-    mat.map?.dispose();
-    mat.map = map;
-    mat.color.set(map ? "#ffffff" : PAPER);
-    mat.needsUpdate = true;
-    return map;
-  }
+  const materialOf = (side) => sheets[side >> 1].faces[side % 2].material;
+  const facing = (side) => side === current * 2 - 1 || side === current * 2;
 
   function loadNear() {
     const left = current * 2 - 1; // the two sides facing you are left and left + 1
     for (const side of [...loaded.keys()]) {
       if (side >= left - 4 && side <= left + 5) continue;
-      if (loaded.get(side)) paint(side, null);
+      materialOf(side).map = empty[side % 2];
+      loaded.get(side)?.dispose();
       loaded.delete(side);
     }
-    for (const side of [left + 1, left, left + 2, left + 3, left - 1, left - 2]) {
+    for (const side of [left + 1, left, left + 2, left + 3, left - 1, left - 2, left + 4, left - 3]) {
       if (side < 0 || side >= SHEETS * 2 || loaded.has(side)) continue;
       loaded.set(side, null);
-      paint(side, drawSide(side, page)); // empty pockets until the cards arrive
-      Promise.all(CARDS.slice(side * PER_SIDE, (side + 1) * PER_SIDE).map(loadImage)).then((images) => {
-        if (loaded.get(side) === null) loaded.set(side, paint(side, drawSide(side, page, images)));
-      });
+      Promise.all(CARDS.slice(side * PER_SIDE, (side + 1) * PER_SIDE).map(loadImage)).then((images) => ready.push({ side, images }));
     }
   }
 
-  // Hide sheets buried under others.
-  function sort() {
+  // Drawing a side takes a few milliseconds, so it waits until nothing is moving, unless you're looking at it.
+  function drawReady(moving) {
+    const i = ready.findIndex(({ side }) => !moving || facing(side));
+    if (i < 0) return;
+    const [{ side, images }] = ready.splice(i, 1);
+    if (loaded.get(side) !== null) return; // no longer needed, or already drawn
+    const map = texture(drawSide(side, page, images));
+    for (const image of images) image?.close();
+    renderer.initTexture(map);
+    loaded.set(side, map);
+    materialOf(side).map = map;
+  }
+
+  // ---------- Motion ----------
+  const isMoving = (l) => l.held || l.t !== l.to || l.speed !== 0;
+
+  function step(l, dt) {
+    const before = l.t;
+    if (l.held) {
+      l.t += (l.held.want - l.t) * (calm ? 1 : 1 - Math.exp(-dt * 20));
+      l.speed += ((l.t - before) / dt - l.speed) * (1 - Math.exp(-dt * 25));
+    } else if (calm) {
+      l.t = l.to;
+      l.speed = 0;
+    } else {
+      // A spring that eases to rest without bouncing, starting from whatever speed the hand left it with.
+      const w = l.stiffness, gap = l.t - l.to, c = l.speed + w * gap, e = Math.exp(-w * dt);
+      l.t = l.to + (gap + c * dt) * e;
+      l.speed = (l.speed - w * c * dt) * e;
+      if (Math.abs(l.t - l.to) < 0.0006 && Math.abs(l.speed) < 0.02) { l.t = l.to; l.speed = 0; }
+    }
+    if (l.t < 0 || l.t > 1) { l.t = clamp(l.t); l.speed = 0; }
+    const bend = Math.min(Math.max(l.speed * 0.28, -0.8), 0.8);
+    l.bend += (bend - l.bend) * (1 - Math.exp(-dt * 12));
+    if ((before < 0.5) !== (l.t < 0.5) && l !== cover) on.page();
+    if (l === cover && before !== l.t && (l.t < 0.02 ? before >= 0.02 : l.t > 0.98 && before <= 0.98)) on.land();
+  }
+
+  function tick(dt) {
+    if (dt <= 0) return;
+    const moving = leaves.filter(isMoving);
+    for (const l of moving) step(l, dt);
+    // Pages can't pass through each other: the one behind gives way.
+    for (let i = 0; i < leaves.length - 1; i++) {
+      const a = leaves[i], b = leaves[i + 1];
+      if (a.t >= b.t) continue;
+      if (b.held || a.to === 0) a.t = b.t;
+      else b.t = a.t;
+    }
+    for (const l of moving) l.pose();
+    if (cover.t > 0) drawReady(moving.length > 0);
+
+    // Hide sheets buried under others.
     let low = current, high = current - 1;
     for (const s of sheets) {
-      if (s.t === s.to) continue;
+      if (!isMoving(s)) continue;
       low = Math.min(low, s.i);
       high = Math.max(high, s.i);
     }
-    for (const s of sheets) s.node.visible = shown && s.i >= low - 1 && s.i <= high + 1;
+    for (const s of sheets) s.node.visible = cover.t > 0 && s.i >= low - 1 && s.i <= high + 1;
   }
 
-  function move(sheet, to, animate, length) {
-    const from = sheet.t;
-    sheet.to = to;
-    animate(`sheet${sheet.i}`, length, (t) => {
-      pose(sheet, t === 1 ? to : from + (to - from) * t);
-      sort();
-    }, (t) => clamp(smooth(t)));
-    sort();
+  // Finish a turn (to: 0 right, 1 left) and count it.
+  function settle(l, to) {
+    l.held = null;
+    l.to = to;
+    if (l !== cover) current = to ? l.i + 1 : l.i;
+    else if (!to) close();
+    loadNear();
+  }
+
+  function close() {
+    current = 0;
+    for (const l of leaves) { l.held = null; l.to = 0; }
   }
 
   return {
+    tick,
+    close,
+    open() { settle(cover, 1); },
+    isOpen: () => cover.to === 1,
     turned: () => current,
     loaded: () => [...loaded].filter(([, map]) => map).map(([side]) => side),
-    show() { shown = true; loadNear(); sort(); },
-    hide() { shown = false; sort(); },
+    leaves,
     // way: 1 forward, -1 back. False when there is no page to turn.
-    turn(way, animate) {
+    turn(way) {
       const sheet = sheets[way > 0 ? current : current - 1];
       if (!sheet) return false;
-      current += way;
-      loadNear();
-      move(sheet, way > 0 ? 1 : 0, animate, 0.85);
+      settle(sheet, way > 0 ? 1 : 0);
       return true;
     },
-    close(animate) {
-      current = 0;
-      for (const s of sheets) if (s.t > 0) move(s, 0, animate, 0.6);
+    // The leaf under a hit: the page itself if it is mid-turn, otherwise the top one on that side.
+    leafAt(hit) {
+      const l = hit.object.userData.leaf;
+      if (l && isMoving(l)) return l;
+      if (cover.to === 0) return cover;
+      const right = parent.worldToLocal(spot.copy(hit.point)).x > hinge.x;
+      return right ? sheets[current] ?? null : sheets[current - 1] ?? cover;
+    },
+    // A tap lifts the page a little and lets it fall, to show it can be picked up.
+    nudge(l) {
+      if (!l.held) l.speed = l.to ? -1.6 : 1.6;
+    },
+    // Hold a leaf at the point that was hit; x is the pointer, -1 to 1 across the screen.
+    grab(l, hit, x) {
+      const at = parent.worldToLocal(spot.copy(hit.point));
+      const s = Math.min(Math.max(Math.hypot(at.x - l.hingeX, l.t > 0.02 && l.t < 0.98 ? at.y - hinge.y : 0) / l.width, 0.4), 1);
+      l.held = { s, z: at.z, x, from: l.t, start: l.to, want: l.t };
+    },
+    // Find the turn that puts the held point under the pointer.
+    drag(l, x) {
+      const { held } = l;
+      const N = 48, right = screenX(l, 0, held.s, held.z), left = screenX(l, 1, held.s, held.z);
+      let want = x >= right ? 0 : x <= left ? 1 : null;
+      if (want === null) {
+        let best = Infinity, before = right;
+        for (let i = 1; i <= N; i++) {
+          const now = screenX(l, i / N, held.s, held.z);
+          if ((before - x) * (now - x) <= 0 && before !== now) {
+            const t = (i - 1 + (before - x) / (before - now)) / N;
+            if (Math.abs(t - l.t) < best) { best = Math.abs(t - l.t); want = t; }
+          }
+          before = now;
+        }
+      }
+      // Ease in over the first bit of the drag, so the page peels up instead of jumping.
+      const grip = clamp(Math.abs(x - held.x) / (0.16 * (right - left)));
+      held.want = held.from + ((want ?? l.t) - held.from) * grip;
+    },
+    // Let go: it falls to whichever side it was heading for. Returns 1 or 0, the side it lands on.
+    release(l) {
+      const heading = l.t + l.speed * 0.16;
+      const to = l.held.start ? (heading < 0.65 ? 0 : 1) : (heading > 0.35 ? 1 : 0);
+      settle(l, to);
+      return to;
     },
   };
 }

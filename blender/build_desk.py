@@ -465,8 +465,12 @@ clay("Binder_Back", [box(BW, BH, .016, T(BX, BY, BZ + .008), .007)], "red", "Bin
 group("Binder_Spine_Hinge", T(SP, BY, BZ), "Binder")               # flattens when the cover opens
 clay("Binder_Spine", [box(.018, BH, .056, T(SP, BY, BZ + .028), .008)], "red", "Binder_Spine_Hinge", .006, 2, .0022, 9, 3, 1200, layer="binder")
 clay("Binder_Pages", [box(BW - .035, BH - .03, .026, T(BX + .006, BY, BZ + .028), .008)], "paper", "Binder", .006, 2, .0015, 10, 0, 1600, layer="binder")
-clay("Binder_Rings", [tube([(SP + .010, BY + y, BZ + .022), (SP + .013, BY + y, BZ + .045), (SP + .030, BY + y, BZ + .050),
-                            (SP + .040, BY + y, BZ + .036)], .0045) for y in (-.11, 0, .11)], "grey", "Binder", .003, 1, .0008, 20, 0, 1000, layer="binder")
+# Half circles around the page hinge (22 mm in from the spine, 44 mm up), so the holes in js/binder.js follow them.
+RH, RR = SP + .022, .017
+clay("Binder_Rings", [tube([(RH - RR, BY + y, BZ + .016), (RH - RR, BY + y, BZ + .030)]
+                           + [(RH - RR * math.cos(a), BY + y, BZ + .044 + RR * math.sin(a)) for a in np.linspace(0, math.pi, 13)]
+                           + [(RH + RR, BY + y, BZ + .030), (RH + RR, BY + y, BZ + .016)], .003) for y in (-.11, 0, .11)],
+     "grey", "Binder", .0014, 1, .0003, 20, 0, 3000, layer="binder")
 clay("Binder_Cover_Board", [box(BW, BH, .016, T(BX, BY, BZ + .060), .007)], "red", "Binder_Cover", .006, 2, .0022, 9, 4, 2600, layer="cover")
 clay("Binder_Cover_Label", [box(.200, .110, .010, T(BX - .018, BY + .075, BZ + .068), .004)], "cream", "Binder_Cover", .004, 2, .001, 14, 0, 800, layer="cover")
 clay("Binder_Cover_Text", [lettering("my pokemon\ncards", .036, .008, T(BX - .018, BY + .078, BZ + .0745))], "navy", "Binder_Cover", .001, 2, .0006, 30, 0, 5000, layer="cover")

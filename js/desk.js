@@ -1,7 +1,7 @@
 // The 3D desk. What each object does is listed under "Things you can click".
 import * as THREE from "../vendor/three.min.js";
 import * as sound from "./sound.js";
-import { makePages } from "./binder.js";
+import { makeBinder } from "./binder.js";
 
 const $ = (id) => document.getElementById(id);
 const ui = { canvas: $("scene"), monitor: $("monitor"), loading: $("loading"), buttons: $("desk-buttons") };
@@ -121,7 +121,7 @@ function flyTo(name, getView, length = 1.3) {
 function goHome() {
   if (place === "home") return;
   closeMonitor();
-  if (binder.open) toggleBinder(false);
+  if (binder.isOpen()) closeBinder();
   orbit.toYaw = orbit.toPitch = 0;
   orbit.yaw = orbit.pitch = 0;
   flyTo("home", homeView);
@@ -130,7 +130,7 @@ function goHome() {
 // Leave whatever is open before looking at something else.
 function lookAt(name, getView) {
   closeMonitor();
-  if (name !== "Binder" && binder.open) toggleBinder(false);
+  if (name !== "Binder" && binder.isOpen()) closeBinder();
   return flyTo(name, getView);
 }
 
@@ -195,80 +195,101 @@ ui.monitor.addEventListener("load", () => {
 });
 
 // ---------- Binder ----------
-// First click goes to the cover, the next one opens it to the card pages (js/binder.js).
-// Then click the right page to go on, the left one to go back.
-const binder = { open: false, cover: 0, pages: null, half: 1 };
+// First click goes to the cover, the next one opens it. Then pages (and the cover) are dragged over.
+// How they move is in js/binder.js; this part is the camera and the hand.
+let binder; // made once the model loads
 const HINGE = V(-0.113, 0.044, 0); // where the pages meet, inside the Binder node
 const PAGE = { w: 0.2365, h: 0.315 };
 const COVER = { w: 0.29, h: 0.345 };
 const onePage = () => camera.aspect < 1; // phones see one page at a time
 
+// The camera glides with these: open is 0 on the cover and 1 on the pages, half is -1 left page, 1 right page.
+const gaze = { open: 0, openTo: 0, openSpeed: 0, half: 1, halfTo: 1, halfSpeed: 0 };
+function glide(key, dt) {
+  const w = 6.5, to = gaze[key + "To"], gap = gaze[key] - to, c = gaze[key + "Speed"] + w * gap, e = Math.exp(-w * dt);
+  gaze[key] = calm ? to : to + (gap + c * dt) * e;
+  gaze[key + "Speed"] = calm ? 0 : (gaze[key + "Speed"] - w * c * dt) * e;
+}
+
 function binderView() {
   const zoom = onePage() ? 2.2 : 1;
   const half = Math.tan(THREE.MathUtils.degToRad(fovFor(zoom) / 2));
-  const wide = !binder.open ? COVER.w * 1.15 : onePage() ? PAGE.w * 1.05 : PAGE.w * 2.1;
-  const tall = binder.open ? PAGE.h * 1.12 : COVER.h * 1.3;
-  const dist = Math.max(tall / (2 * half), wide / (2 * half * camera.aspect));
-  const target = HINGE.clone();
-  if (!binder.open) target.set(0, 0.07, 0); // the middle of the cover
-  else if (onePage()) target.x += (binder.half * PAGE.w) / 2;
-  parts.Binder.localToWorld(target);
+  const reach = (w, h) => Math.max(h / (2 * half), w / (2 * half * camera.aspect));
+  const closed = reach(COVER.w * 1.15, COVER.h * 1.3);
+  const opened = reach(onePage() ? PAGE.w * 1.05 : PAGE.w * 2.1, PAGE.h * 1.12);
+  const pages = HINGE.clone();
+  if (onePage()) pages.x += (gaze.half * PAGE.w) / 2;
+  const target = parts.Binder.localToWorld(V(0, 0.07, 0).lerp(pages, gaze.open)); // from the middle of the cover
+  const dist = closed + (opened - closed) * gaze.open;
   return { target, zoom, pos: target.clone().add(V(0, Math.cos(0.14), Math.sin(0.14)).multiplyScalar(dist)) };
 }
 
-function toggleBinder(open) {
-  binder.open = open;
-  binder.half = 1;
-  const cover = parts.Binder_Cover;
-  const from = binder.cover, to = open ? 1 : 0;
-  cover.userData.y ??= cover.position.y;
-  sound.thud();
-  if (open) binder.pages.show();
-  else binder.pages.close(animate); // turned pages fall back just ahead of the cover
-  animate("binder", open ? 0.9 : 1.1, (t) => {
-    binder.cover = from + (to - from) * t;
-    cover.rotation.z = Math.PI * 0.985 * binder.cover;
-    // The spine is as thick as the binder, so the cover drops to the desk as it turns.
-    cover.position.y = cover.userData.y - 0.036 * binder.cover;
-    parts.Binder_Spine_Hinge.scale.y = 1 - 0.45 * binder.cover; // out of the way of the turned pages
-  }).then((finished) => { if (finished && !open) binder.pages.hide(); });
+function moveBinder(dt) {
+  binder.tick(dt);
+  if (dt <= 0) return;
+  glide("open", dt);
+  glide("half", dt);
+  if (place !== "Binder" || running.has("camera")) return;
+  const v = binderView();
+  Object.assign(view, { pos: v.pos, target: v.target, zoom: v.zoom });
+  setLens();
 }
 
 function openBinder() {
-  toggleBinder(true);
-  flyTo("Binder", binderView, 1);
+  binder.open();
+  gaze.openTo = gaze.halfTo = 1;
+}
+function closeBinder() {
+  binder.close();
+  gaze.openTo = 0;
+  gaze.halfTo = 1;
 }
 
 function clickBinder(hit) {
   if (place !== "Binder") {
     sound.pop();
     lookAt("Binder", binderView);
-    return;
+  } else if (!binder.isOpen()) openBinder();
+  else if (!hit) turnPage(1); // from the keyboard button
+  else {
+    const leaf = binder.leafAt(hit);
+    if (leaf) binder.nudge(leaf);
   }
-  if (!binder.open) return openBinder();
-  const back = hit && (onePage() ? hit.screenX < 0 : parts.Binder.worldToLocal(hit.point.clone()).x < HINGE.x);
-  turnPage(back ? -1 : 1);
 }
 
+// Arrow keys, and swipes on phones that only move between the two halves.
 function turnPage(way) {
-  if (place !== "Binder") return;
-  if (!binder.open) {
+  if (place !== "Binder" || holding) return;
+  if (!binder.isOpen()) {
     if (way > 0) openBinder();
-    return;
-  }
-  if (onePage() && binder.half === -way && (way > 0 || binder.pages.turned() > 0)) {
-    binder.half = way; // the other half of this spread
-  } else if (binder.pages.turn(way, animate)) {
-    sound.page();
-    binder.half = -way;
-  } else {
-    if (way < 0) { // back past the first page: close it
-      toggleBinder(false);
-      flyTo("Binder", binderView, 1.1);
-    }
-    return;
-  }
-  if (onePage()) flyTo("Binder", binderView, 0.7);
+  } else if (onePage() && gaze.halfTo === -way && (way > 0 || binder.turned() > 0)) {
+    gaze.halfTo = way; // the other half of this spread
+  } else if (binder.turn(way)) {
+    gaze.halfTo = -way;
+  } else if (way < 0) closeBinder(); // back past the first page
+}
+
+let holding = null; // the page or cover in your hand
+const acrossScreen = (x) => (x / innerWidth) * 2 - 1;
+
+// Called when a drag starts moving sideways.
+function pickUp(d, dx) {
+  if (!d.hit) return;
+  if (onePage() && binder.isOpen() && (dx > 0) !== (gaze.halfTo < 0)) return; // toward the other half: a swipe
+  const leaf = binder.leafAt(d.hit);
+  if (!leaf) return;
+  holding = leaf;
+  binder.grab(leaf, d.hit, acrossScreen(d.x));
+}
+
+function letGo() {
+  const leaf = holding;
+  holding = null;
+  if (!leaf?.held) return; // the binder closed meanwhile
+  const isCover = leaf === binder.leaves[0];
+  const from = leaf.held.start, to = binder.release(leaf);
+  if (isCover) (to ? openBinder : closeBinder)();
+  else if (to !== from) gaze.halfTo = to ? -1 : 1;
 }
 
 // ---------- Headphones ----------
@@ -452,7 +473,7 @@ async function clickSmiski(id) {
 // Node name in the model -> what it does. Labels are for the keyboard buttons only.
 const THINGS = {
   Monitor: { label: "Open my site", click: openMonitor },
-  Binder: { label: () => (binder.open ? "Next page of cards" : place === "Binder" ? "Open the binder" : "Card binder"), click: clickBinder },
+  Binder: { label: () => (binder.isOpen() ? "Next page of cards" : place === "Binder" ? "Open the binder" : "Card binder"), click: clickBinder },
   Headphones: { label: () => (phones.on ? "Take off headphones" : "Put on headphones"), click: toggleHeadphones },
   Headphone_Stand: { click: toggleHeadphones },
   Drawer_Top: { label: () => (drawers.Drawer_Top ? "Close drawer" : "Top drawer"), click: () => toggleDrawer("Drawer_Top") },
@@ -488,7 +509,7 @@ let lastHit = null; // where the last pick landed
 function pick(x, y) {
   ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
   const hit = ray.intersectObject(parts.root, true)[0];
-  if (hit) lastHit = { point: hit.point, screenX: (x / innerWidth) * 2 - 1 };
+  if (hit) lastHit = { point: hit.point, object: hit.object };
   return hit ? thingAt(hit.object) : null;
 }
 // Smiskis are tiny from the opening view, so a near miss still counts.
@@ -505,14 +526,19 @@ function pickNearSmiski(x, y, reach) {
 }
 function hover() {
   const thing = pointer.inside && !pointer.down?.drag ? pick(pointer.x, pointer.y) : null;
-  ui.canvas.style.cursor = thing ? "pointer" : place === "home" ? "grab" : "";
+  const page = place === "Binder" && binder.isOpen() && thing === THINGS.Binder;
+  ui.canvas.style.cursor = holding ? "grabbing" : page ? "grab" : thing ? "pointer" : place === "home" ? "grab" : "";
 }
 
 ui.canvas.addEventListener("pointermove", (e) => {
   Object.assign(pointer, { x: e.clientX, y: e.clientY, moved: true, inside: e.pointerType === "mouse" });
   const d = pointer.down;
   if (!d) return;
-  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) d.drag = true;
+  if (!d.drag && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) {
+    d.drag = true;
+    if (place === "Binder") pickUp(d, e.clientX - d.x);
+  }
+  if (holding?.held) binder.drag(holding, acrossScreen(e.clientX));
   if (d.drag && place === "home") {
     orbit.toYaw = THREE.MathUtils.clamp(d.yaw - (e.clientX - d.x) * 0.004, -1.0, 0.65);
     orbit.toPitch = THREE.MathUtils.clamp(d.pitch - (e.clientY - d.y) * 0.003, -0.4, 0.4);
@@ -520,22 +546,25 @@ ui.canvas.addEventListener("pointermove", (e) => {
 });
 ui.canvas.addEventListener("pointerdown", (e) => {
   pointer.down = { x: e.clientX, y: e.clientY, yaw: orbit.toYaw, pitch: orbit.toPitch, drag: false };
+  // Remember what was under the finger, before it moves.
+  if (place === "Binder") pointer.down.hit = pick(e.clientX, e.clientY) === THINGS.Binder ? lastHit : null;
   ui.canvas.setPointerCapture(e.pointerId);
 });
 ui.canvas.addEventListener("pointerup", (e) => {
   const d = pointer.down;
   pointer.down = null;
   if (!d || !parts) return;
-  if (d.drag) { // swipe to turn the binder's pages
+  if (holding) return letGo();
+  if (d.drag) { // phones: swipe to the other half of the spread
     const dx = e.clientX - d.x;
-    if (place === "Binder" && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - d.y)) turnPage(dx < 0 ? 1 : -1);
+    if (place === "Binder" && onePage() && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - d.y)) turnPage(dx < 0 ? 1 : -1);
     return;
   }
   const thing = pickNearSmiski(e.clientX, e.clientY, e.pointerType === "touch" ? 16 : 10);
   if (thing) thing.click(lastHit);
   else goHome();
 });
-ui.canvas.addEventListener("pointercancel", () => { pointer.down = null; });
+ui.canvas.addEventListener("pointercancel", () => { pointer.down = null; letGo(); });
 ui.canvas.addEventListener("pointerleave", () => { pointer.inside = false; });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape") goHome();
@@ -548,11 +577,6 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   setLens();
-  if (parts && place === "Binder" && !running.has("camera")) {
-    const v = binderView();
-    Object.assign(view, { pos: v.pos, target: v.target, zoom: v.zoom });
-    setLens();
-  }
   if (parts && place === "Monitor" && !running.has("camera")) {
     const v = monitorView();
     view.pos.copy(v.pos);
@@ -571,7 +595,10 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
     if (n.isMesh) n.castShadow = n.receiveShadow = true;
   });
   parts.Screen.castShadow = false;
-  binder.pages = makePages(parts.Binder, HINGE, PAGE, renderer);
+  binder = makeBinder({
+    parts, hinge: HINGE, page: PAGE, renderer, camera, calm,
+    on: { page: sound.page, land: sound.thud },
+  });
   for (const id of Object.keys(SMISKIS)) {
     const b = bubbleOf(id);
     b.quaternion.identity();
@@ -623,6 +650,7 @@ function frame(now) {
     a.step(t);
     if (t === 1 && running.get(id) === a) { running.delete(id); a.done(true); }
   }
+  moveBinder(dt);
   if (place === "home" && !running.has("camera")) {
     const k = calm ? 1 : 1 - Math.exp(-dt * 8);
     orbit.yaw += (orbit.toYaw - orbit.yaw) * k;
@@ -641,4 +669,4 @@ function frame(now) {
 }
 
 // Handy in the browser console: desk.click("Binder")
-window.desk = { camera, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ bubble: bubble?.name ?? null, place, page: binder.pages?.turned(), cards: binder.pages?.loaded(), busy: running.size, found: found.size, phones: phones.worn }) };
+window.desk = { camera, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ bubble: bubble?.name ?? null, place, page: binder?.turned(), open: binder?.isOpen(), cards: binder?.loaded(), busy: running.size, found: found.size, phones: phones.worn }) };
