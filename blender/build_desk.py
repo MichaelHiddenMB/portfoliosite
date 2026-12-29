@@ -499,18 +499,20 @@ clay("Headphones_Cushions", [ring(.074, .074, .036, .016, HP @ T(s * .082, 0, -.
 CABLE_SEED = 5                                             # change for a different tangle
 crng = np.random.default_rng(CABLE_SEED)
 
-def cable(i, color, r, z, turns, plug):
-    """A long coil wandering around the tray, with a connector on each end."""
+def cable(i, color, r, z, turns, plugs):
+    """A long coil wandering around the tray, with a connector on each end (see plugs)."""
     w1, w2 = crng.uniform(.8, 1.5), crng.uniform(1.2, 2.1)
     a, b, c = crng.uniform(0, 2 * math.pi, 3)
     path = [Vector((.655 + .122 * math.sin(w1 * t + a), -.194 + .100 * math.sin(w2 * t + b), z + .010 * math.sin(2.3 * t + c)))
             for t in np.linspace(0, turns, int(turns * 3.2))]
     grips, tips = [], []
-    for end, prev in ((path[0], path[1]), (path[-1], path[-2])):
+    for plug, end, prev in ((plugs[0], path[0], path[1]), (plugs[1], path[-1], path[-2])):
         d = end - prev
         M = T(*end) @ R(math.degrees(math.atan2(d.y, d.x)), "Z")
         if plug == "usb":
             grips.append(box(.026, .019, .012, M @ T(.008, 0, 0), .004)); tips.append(box(.014, .013, .006, M @ T(.026, 0, 0), .0015))
+        elif plug == "phone":                              # slim charging tip
+            grips.append(box(.024, .013, .009, M @ T(.008, 0, 0), .0035)); tips.append(box(.012, .0075, .004, M @ T(.024, 0, 0), .0015))
         elif plug == "jack":
             grips.append(cyl(.008, .024, M @ T(.008, 0, 0) @ R(90, "Y"), seg=16)); tips.append(cyl(.0035, .018, M @ T(.026, 0, 0) @ R(90, "Y"), seg=10))
         else:                                              # wall plug
@@ -519,10 +521,26 @@ def cable(i, color, r, z, turns, plug):
     clay(f"Drawer_Top_Cable_{i}", [tube(path, r, seg=10)] + grips, color, lump=.0008, tris=2300, **kw)
     clay(f"Drawer_Top_Cable_{i}_Tips", tips, "grey", lump=.0003, tris=300, **kw)
 
-for i, spec in enumerate((("charcoal", .0070, .582, 13, "wall"), ("white", .0055, .588, 11, "usb"), ("blue", .0050, .596, 11, "usb"),
-                          ("charcoal", .0050, .602, 9, "jack"), ("orange", .0055, .608, 9, "usb"), ("red", .0045, .614, 8, "jack"),
-                          ("yellow", .0045, .618, 7, "jack"), ("white", .0055, .620, 6, "wall"))):
+for i, spec in enumerate((
+        ("charcoal", .0070, .582, 11, ("wall", "jack")),   # laptop charger
+        ("white",    .0058, .588, 11, ("usb", "phone")),
+        ("charcoal", .0052, .596, 9,  ("usb", "phone")),
+        ("white",    .0058, .602, 9,  ("usb", "phone")),
+        ("grey",     .0052, .608, 7,  ("usb", "phone")),
+        ("white",    .0045, .614, 7,  ("jack", "jack")),   # aux cord
+        ("white",    .0058, .618, 6,  ("usb", "phone")))):
     cable(i + 1, *spec)
+
+def brick(name, color, size, M):
+    """Wall charger: a rounded block with two prongs."""
+    w, d, h = size
+    kw = dict(grp="Drawer_Top", remesh=False, layer="Drawer_Top", scale=20)
+    clay(f"Drawer_Top_{name}", [box(w, d, h, M, .009, 4)], color, lump=.001, tris=700, **kw)
+    clay(f"Drawer_Top_{name}_Metal", [box(.018, .004, .011, M @ T(w / 2 + .007, s * .009, 0), .001) for s in (-1, 1)]
+         + [box(.003, .014, .006, M @ T(-w / 2, 0, 0), .001)], "grey", lump=.0003, tris=300, **kw)
+brick("Charger_1", "white", (.046, .044, .034), T(.725, -.105, .619) @ R(-35, "Z") @ R(6, "X"))
+brick("Charger_2", "white", (.042, .040, .032), T(.590, -.120, .618) @ R(130, "Z") @ R(-7, "X"))
+brick("Laptop_Charger", "charcoal", (.080, .046, .030), T(.665, -.225, .618) @ R(18, "Z"))
 
 # -------------------------------------------------------------------- smiskis
 # Drawn at height 1, facing -Y, feet at z=0, then scaled to SMI meters.
