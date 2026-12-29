@@ -24,7 +24,10 @@ function makeLink(label, url) {
 }
 
 // ---------- Every page: nav and footer ----------
-const currentPage = location.pathname.split("/").pop() || "index.html";
+// Inside the desk monitor the page is framed, so hide the "Desk" link.
+if (window.self !== window.top) document.documentElement.classList.add("in-monitor");
+
+const currentPage = location.pathname.split("/").pop() || "home.html";
 document.querySelectorAll(".site-nav a").forEach((a) => {
   if (a.getAttribute("href") === currentPage) a.setAttribute("aria-current", "page");
 });
@@ -42,7 +45,7 @@ if (navToggle && siteNav) {
 const year = document.getElementById("year");
 if (year) year.textContent = new Date().getFullYear();
 
-// ---------- Links (index.html) ----------
+// ---------- Links (home.html) ----------
 const linkList = document.getElementById("link-list");
 if (linkList) {
   (window.LINKS || []).forEach(({ label, url }) => {
@@ -52,7 +55,7 @@ if (linkList) {
   });
 }
 
-// ---------- Projects (index.html and projects.html) ----------
+// ---------- Projects (home.html and projects.html) ----------
 function projectCard(project) {
   const card = el("article", "project-card");
   if (project.image) {

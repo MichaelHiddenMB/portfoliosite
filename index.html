@@ -4,49 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Michael McCarroll</title>
-  <meta name="description" content="Personal site of Michael McCarroll: links, projects, and more.">
+  <meta name="description" content="Michael McCarroll's desk. Click around.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/desk.css">
 </head>
 <body>
-  <header class="site-header">
-    <a class="logo" href="index.html">MM</a>
-    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
-    <nav class="site-nav">
-      <a href="index.html">Home</a>
-      <a href="about.html">About</a>
-      <a href="projects.html">Projects</a>
-      <a href="fun.html">Fun</a>
-    </nav>
-  </header>
+  <canvas id="scene" aria-label="A clay model of Michael's desk. Use the buttons after it to explore by keyboard."></canvas>
 
-  <main class="container">
-    <section class="hero">
-      <img class="avatar" src="assets/images/avatar.svg" alt="Michael McCarroll">
-      <h1>Hi, I'm Michael.</h1>
-      <p class="tagline">A one-line description of who you are and what you do.</p>
-    </section>
+  <!-- Everything clickable, for keyboard and screen reader users. Filled by js/desk.js -->
+  <nav id="desk-buttons" aria-label="Things on the desk"></nav>
 
-    <section>
-      <h2>Links</h2>
-      <!-- Filled from data/links.js -->
-      <ul class="link-list" id="link-list"></ul>
-    </section>
+  <iframe id="monitor" title="Michael's website" hidden></iframe>
 
-    <section>
-      <h2>Featured projects</h2>
-      <!-- Shows projects marked featured: true in data/projects.js -->
-      <div class="project-grid" id="featured-projects"></div>
-      <p><a class="more" href="projects.html">See all projects →</a></p>
-    </section>
-  </main>
+  <button id="back" type="button" hidden>← Back to desk</button>
+  <p id="caption" role="status"></p>
+  <div id="label" aria-hidden="true"></div>
+  <p id="found" hidden></p>
+  <button id="take-off" type="button" hidden>♪ Take off headphones</button>
+  <a id="skip" href="home.html">Skip the desk</a>
+  <p id="loading">Sculpting the desk…</p>
+  <noscript><a href="home.html">Go to the site</a></noscript>
 
-  <footer class="site-footer">
-    <p>© <span id="year"></span> Michael McCarroll</p>
-  </footer>
-
-  <script src="data/links.js"></script>
-  <script src="data/projects.js"></script>
-  <script src="js/main.js"></script>
+  <script type="module" src="js/desk.js"></script>
 </body>
 </html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Michael McCarroll</title>
+  <meta name="description" content="Personal site of Michael McCarroll: links, projects, and more.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="home.html">MM</a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+    <nav class="site-nav">
+      <a href="home.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="projects.html">Projects</a>
+      <a href="fun.html">Fun</a>
+      <a class="to-desk" href="index.html">Desk</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <img class="avatar" src="assets/images/avatar.svg" alt="Michael McCarroll">
+      <h1>Hi, I'm Michael.</h1>
+      <p class="tagline">A one-line description of who you are and what you do.</p>
+    </section>
+
+    <section>
+      <h2>Links</h2>
+      <!-- Filled from data/links.js -->
+      <ul class="link-list" id="link-list"></ul>
+    </section>
+
+    <section>
+      <h2>Featured projects</h2>
+      <!-- Shows projects marked featured: true in data/projects.js -->
+      <div class="project-grid" id="featured-projects"></div>
+      <p><a class="more" href="projects.html">See all projects →</a></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© <span id="year"></span> Michael McCarroll</p>
+  </footer>
+
+  <script src="data/links.js"></script>
+  <script src="data/projects.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
