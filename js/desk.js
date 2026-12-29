@@ -453,7 +453,19 @@ function showBubble(id) {
 }
 
 const found = new Set(); // each new find pops a little higher
+// Can't be picked while it's being carried off, by the bottom drawer closing or the chair spinning.
+// Once you're zoomed in on it, it can.
+function outOfReach(id) {
+  if (place === id) return false;
+  for (let n = parts[id]; n; n = n.parent) {
+    if (n === parts.Drawer_Bottom && !drawers.Drawer_Bottom && running.has("Drawer_Bottom")) return true;
+    if (n === parts.Chair && running.has("chair")) return true;
+  }
+  return false;
+}
+
 async function clickSmiski(id) {
+  if (outOfReach(id)) return;
   found.add(id);
   sound.pop(1 + found.size * 0.12);
   hop(parts[id], 0.03);
@@ -492,7 +504,7 @@ const THINGS = {
   Note_Pin: { click: () => THINGS.Note.click() },
   Note_Text: { click: () => THINGS.Note.click() },
 };
-for (const id of Object.keys(SMISKIS)) THINGS[id] = { smiski: true, click: () => clickSmiski(id) };
+for (const id of Object.keys(SMISKIS)) THINGS[id] = { smiski: true, blocked: () => outOfReach(id), click: () => clickSmiski(id) };
 // Anything not listed (desk, walls, tape, pencils, carpet) does nothing when clicked.
 function thingAt(object) {
   for (let n = object; n; n = n.parent) {
@@ -519,13 +531,14 @@ function pickNearSmiski(x, y, reach) {
   for (const d of [reach / 2, reach]) {
     for (let a = 0; a < 8; a++) {
       const near = pick(x + d * Math.cos((a * Math.PI) / 4), y + d * Math.sin((a * Math.PI) / 4));
-      if (near?.smiski) return near;
+      if (near?.smiski && !near.blocked()) return near;
     }
   }
   return exact;
 }
 function hover() {
-  const thing = pointer.inside && !pointer.down?.drag ? pick(pointer.x, pointer.y) : null;
+  const under = pointer.inside && !pointer.down?.drag ? pick(pointer.x, pointer.y) : null;
+  const thing = under?.blocked?.() ? null : under;
   const page = place === "Binder" && binder.isOpen() && thing === THINGS.Binder;
   ui.canvas.style.cursor = holding ? "grabbing" : page ? "grab" : thing ? "pointer" : place === "home" ? "grab" : "";
 }
