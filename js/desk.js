@@ -453,10 +453,10 @@ function showBubble(id) {
 }
 
 const found = new Set(); // each new find pops a little higher
-// Can't be picked while it's being carried off, by the bottom drawer closing or the chair spinning.
-// Once you're zoomed in on it, it can.
+// Can't be clicked once you're zoomed in on it, or while it's being carried off
+// by the bottom drawer closing or the chair spinning.
 function outOfReach(id) {
-  if (place === id) return false;
+  if (place === id) return true;
   for (let n = parts[id]; n; n = n.parent) {
     if (n === parts.Drawer_Bottom && !drawers.Drawer_Bottom && running.has("Drawer_Bottom")) return true;
     if (n === parts.Chair && running.has("chair")) return true;
@@ -470,15 +470,12 @@ async function clickSmiski(id) {
   sound.pop(1 + found.size * 0.12);
   hop(parts[id], 0.03);
   squish(parts[id], 0.2);
-  if (place !== id) {
-    if (id === "Smiski_Sweater") {
-      toggleDrawer("Drawer_Top", false); // it would block the view
-      toggleDrawer("Drawer_Bottom", true);
-    }
-    const arrived = await lookAt(id, () => smiskiView(id));
-    if (!arrived || place !== id) return;
-  } else if (running.has("camera")) return; // still on the way
-  showBubble(id);
+  if (id === "Smiski_Sweater") {
+    toggleDrawer("Drawer_Top", false); // it would block the view
+    toggleDrawer("Drawer_Bottom", true);
+  }
+  const arrived = await lookAt(id, () => smiskiView(id));
+  if (arrived && place === id) showBubble(id);
 }
 
 // ---------- Things you can click ----------
