@@ -202,7 +202,7 @@ ui.monitor.addEventListener("load", () => {
   const page = ui.monitor.contentDocument; // gets old-school pointers while it's on the monitor
   const pointers = page.createElement("link");
   pointers.rel = "stylesheet";
-  pointers.href = new URL("css/monitor.css?v=2", location.href).href;
+  pointers.href = new URL("css/monitor.css?v=3", location.href).href;
   page.head.append(pointers);
   page.documentElement.classList.add("on-desk");
 });
@@ -702,7 +702,7 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
   closeMonitor();
   ui.monitor.hidden = false; // older saved copies of index.html have it hidden
   placeMonitor(monitorView());
-  ui.monitor.src = "home.html?v=6";
+  ui.monitor.src = "home.html?v=7";
 }, undefined, (e) => {
   console.error(e);
   ui.loading.innerHTML = 'The desk didn\'t load. <a href="home.html">Go to the site</a>';

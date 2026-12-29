@@ -230,13 +230,14 @@ figure { margin: 0; }
 @font-face { font-family: "Minecraftia"; src: url("../assets/fonts/minecraftia.ttf") format("truetype"); font-display: swap; }
 .hotbar {
   --px: 3px; /* one Minecraft pixel. The bar is 182 x 22 of them, with a slot every 20 */
-  position: fixed; z-index: 20; inset: auto 0 calc(5 * var(--px)); margin: 0 auto;
+  position: fixed; z-index: 20; --gap: calc(5 * var(--px)); inset: auto 0 var(--gap); margin: 0 auto;
   display: flex; width: calc(182 * var(--px)); height: calc(22 * var(--px)); padding: var(--px);
   background: url("../assets/images/hotbar/hotbar.png") 0 0 / 100% 100%, #6f6a58; /* solid, so the page doesn't show through the slots */ image-rendering: pixelated;
-  animation: hotbar-in .18s ease-out;
+  transition: translate .18s ease-out, display .18s allow-discrete;
 }
-.hotbar[hidden] { display: none; }
-@keyframes hotbar-in { from { translate: 0 140%; } }
+/* Slides up from below the screen, and back down the same way */
+.hotbar[hidden] { display: none; translate: 0 calc(100% + var(--gap) + 4px); pointer-events: none; transition-timing-function: ease-in; }
+@starting-style { .hotbar:not([hidden]) { translate: 0 calc(100% + var(--gap) + 4px); } }
 .hotbar ul { display: flex; }
 .hotbar li, .slot { width: calc(20 * var(--px)); height: calc(20 * var(--px)); }
 .slot { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: none; }
