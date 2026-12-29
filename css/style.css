@@ -105,8 +105,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: absolute; inset: 0; font: 700 19cqw/18.9cqw Georgia, serif; color: transparent; forced-color-adjust: none;
 }
 .note { --x: -6; --y: 234; --w: 490; color: var(--black); }
-.note p { position: absolute; inset: 0 0 1% 15.5%; display: grid; align-content: center; font: 400 7.3cqw/1.4 var(--font-clear); letter-spacing: -.01em; }
-.note p span { display: block; }
+.note p { position: absolute; inset: 0; display: grid; place-content: center; font: 400 9.1cqw/1.28 var(--font-clear); letter-spacing: -.01em; }
 .note strong { font-weight: 700; }
 .note::after { /* tape */
   content: ""; position: absolute; top: 1%; left: 38%; width: 24%; height: 8.5%; transform: rotate(-3deg);
@@ -121,10 +120,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transform: rotate(-.6deg);
 }
 .photo img { aspect-ratio: 413 / 428; object-fit: cover; object-position: 52% 0; box-shadow: 0 0 0 1px rgb(43 36 18 / .25); }
-.photo a::after { content: ""; position: absolute; inset: 0; } /* the whole polaroid is clickable */
-.photo a:focus-visible { outline: none; box-shadow: none; }
-.photo .card:has(a:focus-visible) { outline: 4px solid var(--black); outline-offset: 4px; }
-.photo a { text-decoration: none; display: flex; align-items: center; justify-content: center; gap: .25em; height: 25cqw; font: 400 13cqw/1 var(--font-class); white-space: nowrap; }
+.photo a { /* only the strip under the photo */
+  margin: 0 -6.8%; text-decoration: none; color: inherit; display: flex; align-items: center; justify-content: center; gap: .25em; height: 25cqw; font: 400 13cqw/1 var(--font-class); white-space: nowrap; }
+.photo a:focus-visible { outline: 4px solid var(--black); outline-offset: -6px; box-shadow: none; }
 .photo svg { width: .95em; height: .95em; flex: none; transition: transform .2s; }
 .photo a:hover svg { transform: rotate(-14deg) scale(1.12); }
 .smiski { --x: 826; --y: 63; --w: 96; }
