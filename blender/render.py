@@ -23,6 +23,7 @@ def cam(name, pos, target, lens):
 
 cams = {"start": bpy.data.objects["Cam_Start"], "monitor": bpy.data.objects["Cam_Monitor"],
         "close": cam("c", (1.25, -1.25, 1.55), (.18, -.05, .92), 50),
+        "left": cam("l", (.35, -.95, 1.5), (-.6, .05, .85), 45), "smiski": cam("s", (1.5, -1.2, 1.7), (.55, .25, 1.0), 55),
         "front": cam("f", (.5, -3.9, 1.3), (0, 0, .62), 50)}
 for v in views:
     s.camera = cams[v]; s.render.filepath = os.path.abspath(os.path.join(out, v + ".png"))

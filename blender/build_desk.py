@@ -30,6 +30,10 @@ PALETTE = {  # sRGB hex, roughness
     "orange":   ("E5863A", .60),
     "yellow":   ("F0C24B", .60),
     "red":      ("D2574A", .60),
+    "cream":    ("F3DDB0", .62),
+    "glow":     ("ECF0C6", .50),   # smiski body
+    "leaf":     ("6FCB45", .58),
+    "face":     ("3E6B45", .55),
 }
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -238,12 +242,15 @@ def ring(w, h, r, thick, M=I):
     return tube(pts, thick, M, closed=True)
 
 # ------------------------------------------------------------- clay pipeline
-GROUPS, BUILT = {}, []
+GROUPS, PIVOT, BUILT, LAYER = {}, {}, [], {}
 
-def group(name):
+def group(name, M=I, parent=None):
+    """An empty that parts hang from. M is its world pivot, which the website animates around."""
     if name not in GROUPS:
         e = bpy.data.objects.new(name, None); e.empty_display_size = .1
-        col.objects.link(e); GROUPS[name] = e
+        col.objects.link(e); GROUPS[name] = e; PIVOT[name] = M.copy()
+        if parent: e.parent = GROUPS[parent]
+        e.matrix_basis = (PIVOT[parent].inverted() if parent else I) @ M
     return GROUPS[name]
 
 def evaluated(ob):
@@ -251,8 +258,9 @@ def evaluated(ob):
     old = ob.data; ob.modifiers.clear(); ob.data = me
     bpy.data.meshes.remove(old)
 
-def clay(name, parts, mat, grp, voxel=.01, smooth=4, lump=.004, scale=5., dents=0, tris=3000, remesh=True):
-    """Fuse parts into one soft lump, wobble it, press some dents in, then thin it out."""
+def clay(name, parts, mat, grp, voxel=.01, smooth=4, lump=.004, scale=5., dents=0, tris=3000, remesh=True, layer=""):
+    """Fuse parts into one soft lump, wobble it, press some dents in, then thin it out.
+    Parts that move get a layer, so they only pick up contact shading from each other."""
     me = bpy.data.meshes.new(name); bm = bmesh.new()
     for p in parts:
         t = bpy.data.meshes.new("t"); p.to_mesh(t); bm.from_mesh(t); p.free(); bpy.data.meshes.remove(t)
@@ -281,7 +289,7 @@ def clay(name, parts, mat, grp, voxel=.01, smooth=4, lump=.004, scale=5., dents=
     me.name = name
     me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
     me.materials.clear(); me.materials.append(MATS[mat])
-    ob.parent = group(grp); BUILT.append(ob)
+    ob.parent = group(grp); BUILT.append(ob); LAYER[ob.name] = layer
     return ob
 
 # ===================================================================== MODEL
@@ -290,11 +298,17 @@ TOP = .76                                                  # desk surface height
 # --- desk
 clay("Desk_Top", [box(1.86, .84, .085, T(0, 0, TOP - .0425), .042, 5)], "white", "Desk", .012, 5, .006, 4, 14, 7000)
 clay("Desk_Pedestal_R", [box(.47, .74, .50, T(.655, .01, .435), .065, 5)], "white", "Desk", .012, 4, .006, 5, 8, 4000)
-clay("Desk_Drawer_Top", [box(.43, .05, .145, T(.655, -.37, .595), .024, 5)], "white", "Desk", .008, 3, .004, 8, 4, 2000)
-clay("Desk_Drawer_Bottom", [box(.43, .05, .30, T(.655, -.37, .36), .024, 5)], "white", "Desk", .008, 3, .005, 7, 5, 2600)
-for n, z in (("Top", .60), ("Bottom", .43)):
-    clay(f"Desk_Handle_{n}", [tube([(.575, -.395, z), (.59, -.42, z), (.655, -.427, z), (.72, -.42, z), (.735, -.395, z)], .013)],
-         "charcoal", "Desk", .005, 2, .002, 14, 0, 700)
+group("Desk")
+for n, z, h, seed in (("Top", .595, .145, 8), ("Bottom", .36, .30, 7)):
+    D = f"Drawer_{n}"; group(D, T(.655, -.37, z), "Desk")
+    clay(f"{D}_Front", [box(.43, .05, h, T(.655, -.37, z), .024, 5)], "white", D, .008, 3, .0045, seed, 5, 2400, layer=D)
+    hz = z + (.005 if n == "Top" else .07)
+    clay(f"{D}_Handle", [tube([(.575, -.395, hz), (.59, -.42, hz), (.655, -.427, hz), (.72, -.42, hz), (.735, -.395, hz)], .013)],
+         "charcoal", D, .005, 2, .002, 14, 0, 700, layer=D)
+    th, lo = h - .035, z - h / 2 + .012                    # tray, hidden inside the pedestal until pulled
+    clay(f"{D}_Tray", [box(.38, .33, .018, T(.655, -.19, lo + .009), .006)]
+         + [box(.018, .33, th * .8, T(.655 + s * .181, -.19, lo + th * .4), .006) for s in (-1, 1)]
+         + [box(.38, .018, th * .8, T(.655, -.034, lo + th * .4), .006)], "cream", D, .006, 2, .002, 8, 0, 2600, layer=D)
 clay("Desk_Foot_R", [box(.32, .52, .22, T(.655, .03, .10), .03)], "charcoal", "Desk", .012, 3, .004, 5, 0, 900)
 clay("Desk_Pedestal_L", [box(.36, .74, .60, T(-.71, .01, .385), .06, 5), box(.40, .78, .09, T(-.71, .01, .05), .044, 5)],
      "white", "Desk", .012, 4, .006, 5, 8, 4500)
@@ -374,12 +388,13 @@ clay("Keyboard_Trackball", [ball(.034, KB @ T(.215, -.058, .034), 24)], "charcoa
 
 # --- things on the desk
 CUP = T(-.50, .20, TOP - .002)
+group("Pencils", CUP, None)
 clay("Pencil_Cup", [lathe([(0, 0), (.058, 0), (.062, .06), (.063, .125), (.050, .127), (.047, .03), (0, .03)], CUP)],
      "grey", "Props", .005, 2, .003, 12, 4, 2200)
 for i, (c, ang, az) in enumerate((("orange", 13, 20), ("yellow", 11, 140), ("blue", 14, 250), ("red", 8, 320))):
     clay(f"Pencil_{i + 1}", [cyl(.0105, .20, CUP @ R(az, "Z") @ T(.012, 0, .03) @ R(ang, "Y") @ T(0, 0, .10)),
                              cyl(.0105, .03, CUP @ R(az, "Z") @ T(.012, 0, .03) @ R(ang, "Y") @ T(0, 0, .213), .003)],
-         c, "Props", .004, 2, .0015, 20, 0, 450)
+         c, "Pencils", .004, 2, .0015, 20, 0, 450)
 TAPE = T(.60, -.10, TOP) @ R(-24, "Z")
 clay("Tape_Dispenser", [box(.145, .062, .04, TAPE @ T(0, 0, .02), .014), box(.05, .062, .06, TAPE @ T(.045, 0, .045), .014),
                         box(.022, .058, .05, TAPE @ T(-.058, 0, .04), .008)], "navy", "Props", .005, 3, .0025, 12, 2, 1600)
@@ -399,6 +414,7 @@ clay("Note_Pin", [ball(.015, T(-.525, .436, 1.215), 16)], "red", "Props", lump=.
 
 # --- chair, built facing +Y (toward the desk)
 CH = T(-.24, -.80, .03) @ R(-24, "Z")
+group("Chair", CH)
 clay("Chair_Seat", [box(.48, .46, .075, CH @ T(0, .02, .46) @ R(3, "X"), .035, 4)], "charcoal", "Chair", .009, 5, .006, 6, 6, 3000)
 clay("Chair_Back", [box(.46, .07, .33, CH @ T(0, -.245, .70) @ R(10, "X"), .034, 4)], "charcoal", "Chair", .009, 5, .006, 6, 6, 3000)
 clay("Chair_Frame",
@@ -416,19 +432,168 @@ clay("Chair_Casters", [cyl(.036, .046, CH @ T(.278 * math.cos(a), .278 * math.si
 clay("Chair_Mat", [slab(1.02, .92, .30, .035, T(-.22, -.84, .012) @ R(-10, "Z"))], "charcoal", "Ground", .011, 2, .004, 5, 8, 3500)
 clay("Carpet", [slab(3.1, 2.9, .28, .12, T(.05, -.25, -.06))], "carpet", "Ground", .022, 3, .010, 4, 90, 14000)
 
+# ---------------------------------------------------------------- card binder
+# Lies closed; Binder_Cover turns about its spine. Binder_Slot_1..9 have 0-1 UVs, ready for card images.
+BX, BY, BZ, BW, BH = -.50, -.165, TOP + .004, .27, .345
+group("Binder", T(BX, BY, BZ))
+SP = BX - BW / 2                                           # spine side (left)
+group("Binder_Cover", T(SP, BY, BZ + .052), "Binder")
+clay("Binder_Back", [box(BW, BH, .016, T(BX, BY, BZ + .008), .007), box(.018, BH, .056, T(SP, BY, BZ + .028), .008)],
+     "red", "Binder", .006, 2, .0022, 9, 3, 2600, layer="binder")
+clay("Binder_Pages", [box(BW - .035, BH - .03, .026, T(BX + .006, BY, BZ + .028), .008)], "paper", "Binder", .006, 2, .0015, 10, 0, 1600, layer="binder")
+clay("Binder_Rings", [tube([(SP + .010, BY + y, BZ + .022), (SP + .013, BY + y, BZ + .045), (SP + .030, BY + y, BZ + .050),
+                            (SP + .040, BY + y, BZ + .036)], .0045) for y in (-.11, 0, .11)], "grey", "Binder", .003, 1, .0008, 20, 0, 1000, layer="binder")
+clay("Binder_Cover_Board", [box(BW, BH, .016, T(BX, BY, BZ + .060), .007)], "red", "Binder_Cover", .006, 2, .0022, 9, 4, 2600, layer="cover")
+clay("Binder_Cover_Label", [box(.15, .07, .010, T(BX + .008, BY + .075, BZ + .068), .004)], "cream", "Binder_Cover", .004, 2, .001, 14, 0, 800, layer="cover")
+clay("Binder_Cover_Strap", [box(.026, BH + .004, .010, T(BX + .105, BY, BZ + .068), .004)], "yellow", "Binder_Cover", .004, 2, .0012, 14, 0, 900, layer="cover")
+slot_mat = bpy.data.materials.new("card_slot"); slot_mat.use_nodes = True
+b = next(n for n in slot_mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+b.inputs["Base Color"].default_value = lin("C9D9DC"); b.inputs["Roughness"].default_value = .3
+for i in range(9):
+    w, h = .063, .088
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
+    f = bm.faces.new([bm.verts.new(p) for p in outline(w, h, .005, 3)])
+    for l in f.loops: l[uvl].uv = (l.vert.co.x / w + .5, l.vert.co.y / h + .5)
+    me = bpy.data.meshes.new(f"Binder_Slot_{i + 1}"); bm.to_mesh(me); bm.free(); me.materials.append(slot_mat)
+    ob = bpy.data.objects.new(me.name, me); col.objects.link(ob); ob.parent = group("Binder")
+    ob.location = (.014 + (i % 3 - 1) * .069, (1 - i // 3) * .0965, .0445)
+
+# ------------------------------------------------------------------ headphones
+HP = T(-.76, .235, TOP + .205)                             # pivot sits between the ear cups
+clay("Headphone_Stand", [lathe([(0, 0), (.075, 0), (.078, .012), (.06, .022), (.017, .03), (.015, .30), (0, .30)], T(-.76, .235, TOP - .003)),
+                         tube([(-.80, .235, TOP + .298), (-.76, .235, TOP + .303), (-.72, .235, TOP + .298)], .017)],
+     "white", "Props", .006, 2, .002, 9, 2, 2200)
+group("Headphones", HP)
+arc = lambda rx, rz, a0, a1, n: [(rx * math.cos(t), 0, rz * math.sin(t)) for t in np.radians(np.linspace(a0, a1, n))]
+clay("Headphones_Band", [tube(arc(.108, .128, 8, 172, 9), .0125, HP)], "orange", "Headphones", .005, 2, .002, 10, 0, 2400, layer="hp")
+clay("Headphones_Pad", [tube(arc(.094, .110, 58, 122, 5), .012, HP)], "cream", "Headphones", .005, 2, .0015, 10, 0, 900, layer="hp")
+clay("Headphones_Cups", [cyl(.050, .034, HP @ T(s * .108, 0, -.012) @ R(90, "Y")) for s in (-1, 1)]
+     + [ball(.017, HP @ T(s * .124, 0, -.012)) for s in (-1, 1)], "orange", "Headphones", .005, 4, .002, 10, 0, 2600, layer="hp")
+clay("Headphones_Cushions", [ring(.074, .074, .036, .016, HP @ T(s * .082, 0, -.012) @ R(90, "Y")) for s in (-1, 1)],
+     "charcoal", "Headphones", .005, 3, .0015, 10, 0, 2600, layer="hp")
+
+# ------------------------------------------- crumpled paper in the top drawer
+def crumple(name, x, y, z, rad):
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1)
+    o = Vector(rng.uniform(-9, 9, 3))
+    for v in bm.verts:
+        v.co *= rad * (.86 + .55 * abs(noise.noise(v.co * 2.1 + o)) + .12 * noise.noise(v.co * 5 + o))
+    bm.transform(T(x, y, z)); clay(name, [bm], "paper", "Drawer_Top", lump=.001, scale=20, remesh=False, tris=1000, layer="Drawer_Top")
+crumple("Drawer_Top_Paper_1", .57, -.27, .58, .036)
+crumple("Drawer_Top_Paper_2", .69, -.24, .58, .034)
+
+# -------------------------------------------------------------------- smiskis
+# Drawn at height 1, facing -Y, feet at z=0, then scaled to SMI meters.
+SMI = .135
+def ell(rx, ry, rz, M): return ball(1, M @ Matrix.Diagonal((rx, ry, rz, 1)), 28)
+
+def smiski(name, where, body, head, extras=(), parent=None, layer="", size=SMI):
+    """body: bmeshes; head: matrix of the head center; extras: (suffix, material, bmeshes)."""
+    tag = "Smiski_" + name; group(tag, where, parent)
+    W = where @ Matrix.Diagonal((size, size, size, 1))
+    hx, hy, hz = .225, .205, .215
+    on = lambda x, z: (x, -hy * math.sqrt(max(0, 1 - (x / hx) ** 2 - (z / hz) ** 2)), z)
+    def put(suffix, parts, mat, voxel, tris, sm=3, remesh=True):
+        for p in parts: p.transform(W)
+        clay(f"{tag}_{suffix}", parts, mat, tag, voxel, sm, .0007, 26, 0, tris, remesh, layer)
+    put("Body", list(body) + [ell(hx, hy, hz, head)], "glow", .0026, 3000, 4)
+    eyes = [ell(.021, .013, .025, head @ T(*on(s * .085, .0))) for s in (-1, 1)]
+    mouth = [tube([on(-.026, -.068), on(0, -.062), on(.026, -.068)], .0075, head, seg=6)]
+    put("Face", eyes + mouth, "face", 0, 700, remesh=False)
+    for suffix, mat, parts in extras: put(suffix, parts, mat, .0024, 1300, 2)
+
+legs = lambda: [tube([(s * .08, 0, .32), (s * .085, -.005, .18), (s * .085, -.01, .07)], .078) for s in (-1, 1)] \
+    + [ell(.078, .10, .06, T(s * .088, -.03, .058)) for s in (-1, 1)]
+torso = lambda z=.40, M=I: ell(.145, .12, .20, M @ T(0, 0, z))
+
+def ground(x, y, z, *names):
+    """Height of the first named surface below (x, y, z)."""
+    best = -9
+    for ob in BUILT:
+        if ob.name in names:
+            hit = BVHTree.FromPolygons([v.co.copy() for v in ob.data.vertices], [tuple(p.vertices) for p in ob.data.polygons]).ray_cast(Vector((x, y, z)), Vector((0, 0, -1)))
+            if hit[0]: best = max(best, hit[0].z)
+    assert best > -9, (x, y, names)
+    return best - .002
+
+# 1. light bulb head, cross-legged on top of the monitor
+x, y = .20, .10
+smiski("Bulb", T(x, y, ground(x, y, 2, "Monitor_Body")) @ R(16, "Z"),
+       [ell(.16, .13, .19, T(0, 0, .22))]
+       + [tube([(s * .09, 0, .09), (s * .27, -.10, .085), (s * .20, -.22, .075), (s * .02, -.24, .07)], .07) for s in (-1, 1)]
+       + [tube([(s * .12, -.02, .33), (s * .20, -.12, .25), (s * .05, -.19, .22)], .048) for s in (-1, 1)],
+       T(0, -.01, .55),
+       [("Bulb", "yellow", [ball(.088, T(0, -.01, .94)), cyl(.045, .07, T(0, -.01, .85))]
+         + [ring(.09, .09, .044, .016, T(0, -.01, z)) for z in (.775, .815)])])
+
+# 2. hugging its knees in the dark under the desk
+x, y = .22, .02
+smiski("Hugging", T(x, y, ground(x, y, .3, "Carpet")) @ R(38, "Z"),
+       [ell(.155, .14, .21, T(0, 0, .215) @ R(8, "X"))]
+       + [tube([(s * .08, -.02, .08), (s * .09, -.17, .24), (s * .09, -.26, .31), (s * .09, -.30, .18), (s * .09, -.31, .07)], .072) for s in (-1, 1)]
+       + [ell(.07, .095, .05, T(s * .09, -.35, .052)) for s in (-1, 1)]
+       + [tube([(s * .13, -.03, .35), (s * .195, -.17, .31), (s * .15, -.33, .27), (s * .03, -.37, .26)], .046) for s in (-1, 1)],
+       T(0, -.06, .57) @ R(6, "X"))
+
+# 3. stuck in its sweater inside the bottom drawer
+smiski("Sweater", T(.60, -.235, .243) @ R(20, "Z"), legs() + [torso()], T(0, 0, .76),
+       [("Sweater", "leaf", [ell(.20, .185, .125, T(0, -.02, .565)), ell(.17, .155, .10, T(0, -.01, .47)),
+                             tube([(-.12, -.08, .58), (-.25, -.12, .66), (-.34, -.12, .80)], .062),
+                             tube([(.12, -.08, .56), (.20, -.17, .52), (.10, -.24, .50)], .058)]),
+        ("Hand", "glow", [ball(.05, T(.075, -.255, .50))])], "Drawer_Bottom", "Drawer_Bottom")
+
+# 4. carrying a pen, tucked between the pencil cup and the monitor
+x, y = -.335, .29
+smiski("Pen", T(x, y, ground(x, y, .9, "Desk_Top")) @ R(22, "Z"), legs() + [torso(),
+       tube([(.11, -.02, .50), (.22, -.10, .47), (.30, -.17, .50)], .046),
+       tube([(-.10, -.05, .50), (-.03, -.18, .53), (.12, -.23, .58), (.25, -.20, .61)], .046)],
+       T(0, 0, .77) @ R(-6, "Y"),
+       [("Pen", "blue", [tube([(.335, -.22, .06), (.29, -.20, .55), (.24, -.18, 1.08)], .040),
+                         tube([(.245, -.235, 1.05), (.265, -.245, .82)], .014)])])
+
+# 5. flat on its belly along the top of the back partition
+x, y = .70, .485
+smiski("Sleepy", T(x, y, ground(x, y, 2, "Partition_Back_Frame")),
+       [ell(.24, .125, .115, T(.10, 0, .115))]
+       + [tube([(.24, s * .06, .10), (.40, s * .075, .085), (.54, s * .085, .075)], .066) for s in (-1, 1)]
+       + [tube([(-.04, -.09, .13), (-.10, -.19, .06), (-.10, -.21, -.10)], .045), tube([(-.04, .09, .13), (-.14, .17, .07), (-.24, .19, .06)], .045)],
+       T(-.27, -.02, .20) @ R(-24, "Y"),
+       [("Leaf", "leaf", [ell(.13, .06, .03, T(.10, -.03, .235) @ R(20, "Z")), ell(.13, .06, .03, T(.10, .05, .23) @ R(-20, "Z")),
+                          ball(.04, T(.20, 0, .235))])])
+
+# 6. looking back through its legs, behind the tissue box
+x, y = .80, .32
+smiski("Upside_Down", T(x, y, ground(x, y, .9, "Desk_Top")) @ R(28, "Z"),
+       [tube([(s * .10, .02, .50), (s * .18, 0, .32), (s * .235, -.02, .08)], .078) for s in (-1, 1)]
+       + [ell(.08, .10, .055, T(s * .24, -.04, .055)) for s in (-1, 1)]
+       + [tube([(0, .02, .52), (0, .15, .54), (0, .25, .44), (0, .22, .33)], .135)]
+       + [tube([(s * .12, .28, .40), (s * .25, .30, .25), (s * .27, .27, .05)], .046) for s in (-1, 1)],
+       T(0, .12, .235) @ R(180, "Y"))
+
+# 7. shy one standing on the chair (it rides along when the chair spins)
+P = CH @ T(.02, .04, .80); sz = ground(P.translation.x, P.translation.y, .8, "Chair_Seat")
+smiski("Shy", Matrix.Translation((P.translation.x, P.translation.y, sz)) @ R(48, "Z"), legs() + [torso(.41, R(-5, "Y")),
+       tube([(-.12, -.02, .52), (-.24, -.09, .53), (-.33, -.13, .59)], .046), ball(.056, T(-.34, -.135, .61)),
+       tube([(-.345, -.14, .63), (-.35, -.145, .70)], .024),
+       tube([(.11, -.02, .52), (.20, -.07, .42), (.10, -.15, .37)], .046)],
+       T(-.035, -.02, .77) @ R(-9, "Y"), parent="Chair")
+
 # ============================================== UVs, shading, tidy origins
 TILE = .55                                                 # meters per texture repeat
 bpy.context.view_layer.update()
-vs, fs, base = [], [], 0
-for ob in BUILT:
-    vs += [v.co.copy() for v in ob.data.vertices]
-    fs += [tuple(i + base for i in p.vertices) for p in ob.data.polygons]
-    base = len(vs)
-bvh = BVHTree.FromPolygons(vs, fs)
+bvhs = {}
+for layer in set(LAYER.values()):
+    vs, fs, base = [], [], 0
+    for ob in BUILT:
+        if LAYER[ob.name] != layer: continue
+        vs += [v.co.copy() for v in ob.data.vertices]
+        fs += [tuple(i + base for i in p.vertices) for p in ob.data.polygons]
+        base = len(vs)
+    bvhs[layer] = BVHTree.FromPolygons(vs, fs)
 dirs = [Vector(d).normalized() for d in rng.standard_normal((40, 3))]
 REACH = .22
 for ob in BUILT:
-    me = ob.data
+    me = ob.data; bvh = bvhs[LAYER[ob.name]]
     # box-projected UVs keep the fingerprints the same size on every piece
     nl = len(me.loops)
     vi = np.empty(nl, np.int32); me.loops.foreach_get("vertex_index", vi)
@@ -450,13 +615,14 @@ for ob in BUILT:
             tot += c
             hit = bvh.ray_cast(start, d, REACH)
             if hit[0] is not None: occ += c * (1 - hit[3] / REACH)
-        shade[i, :3] = (1 - .40 * occ / tot) * (.965 + .06 * noise.noise(vt.co * 6))
+        shade[i, :3] = (1 - .40 * occ / max(tot, 1e-6)) * (.965 + .06 * noise.noise(vt.co * 6))
     ca = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
     ca.data.foreach_set("color", np.clip(shade, 0, 1).ravel())
     me.color_attributes.active_color = ca
     me.color_attributes.render_color_index = 0
     c = Vector((co.min(0) + co.max(0)) / 2)
-    me.transform(Matrix.Translation(-c)); ob.location = c
+    me.transform(Matrix.Translation(-c))
+    ob.matrix_basis = PIVOT[ob.parent.name].inverted() @ Matrix.Translation(c)
 
 # ========================================================= cameras + lights
 def camera(name, pos, target, lens):
