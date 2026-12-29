@@ -495,15 +495,34 @@ clay("Headphones_Cups", [cyl(.050, .034, HP @ T(s * .108, 0, -.012) @ R(90, "Y")
 clay("Headphones_Cushions", [ring(.074, .074, .036, .016, HP @ T(s * .082, 0, -.012) @ R(90, "Y")) for s in (-1, 1)],
      "charcoal", "Headphones", .005, 3, .0015, 10, 0, 2600, layer="hp")
 
-# ------------------------------------------- crumpled paper in the top drawer
-def crumple(name, x, y, z, rad):
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1)
-    o = Vector(rng.uniform(-9, 9, 3))
-    for v in bm.verts:
-        v.co *= rad * (.86 + .55 * abs(noise.noise(v.co * 2.1 + o)) + .12 * noise.noise(v.co * 5 + o))
-    bm.transform(T(x, y, z)); clay(name, [bm], "paper", "Drawer_Top", lump=.001, scale=20, remesh=False, tris=1000, layer="Drawer_Top")
-crumple("Drawer_Top_Paper_1", .57, -.27, .594, .034)
-crumple("Drawer_Top_Paper_2", .69, -.24, .594, .032)
+# --------------------------------------------- cable tangle in the top drawer
+CABLE_SEED = 5                                             # change for a different tangle
+crng = np.random.default_rng(CABLE_SEED)
+
+def cable(i, color, r, z, turns, plug):
+    """A long coil wandering around the tray, with a connector on each end."""
+    w1, w2 = crng.uniform(.8, 1.5), crng.uniform(1.2, 2.1)
+    a, b, c = crng.uniform(0, 2 * math.pi, 3)
+    path = [Vector((.655 + .122 * math.sin(w1 * t + a), -.194 + .100 * math.sin(w2 * t + b), z + .010 * math.sin(2.3 * t + c)))
+            for t in np.linspace(0, turns, int(turns * 3.2))]
+    grips, tips = [], []
+    for end, prev in ((path[0], path[1]), (path[-1], path[-2])):
+        d = end - prev
+        M = T(*end) @ R(math.degrees(math.atan2(d.y, d.x)), "Z")
+        if plug == "usb":
+            grips.append(box(.026, .019, .012, M @ T(.008, 0, 0), .004)); tips.append(box(.014, .013, .006, M @ T(.026, 0, 0), .0015))
+        elif plug == "jack":
+            grips.append(cyl(.008, .024, M @ T(.008, 0, 0) @ R(90, "Y"), seg=16)); tips.append(cyl(.0035, .018, M @ T(.026, 0, 0) @ R(90, "Y"), seg=10))
+        else:                                              # wall plug
+            grips.append(box(.026, .028, .022, M @ T(.008, 0, 0), .007)); tips += [box(.014, .003, .008, M @ T(.026, s * .007, 0), .001) for s in (-1, 1)]
+    kw = dict(grp="Drawer_Top", remesh=False, layer="Drawer_Top", scale=20)
+    clay(f"Drawer_Top_Cable_{i}", [tube(path, r, seg=10)] + grips, color, lump=.0008, tris=2300, **kw)
+    clay(f"Drawer_Top_Cable_{i}_Tips", tips, "grey", lump=.0003, tris=300, **kw)
+
+for i, spec in enumerate((("charcoal", .0070, .582, 13, "wall"), ("white", .0055, .588, 11, "usb"), ("blue", .0050, .596, 11, "usb"),
+                          ("charcoal", .0050, .602, 9, "jack"), ("orange", .0055, .608, 9, "usb"), ("red", .0045, .614, 8, "jack"),
+                          ("yellow", .0045, .618, 7, "jack"), ("white", .0055, .620, 6, "wall"))):
+    cable(i + 1, *spec)
 
 # -------------------------------------------------------------------- smiskis
 # Drawn at height 1, facing -Y, feet at z=0, then scaled to SMI meters.
