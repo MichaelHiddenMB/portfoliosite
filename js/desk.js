@@ -192,6 +192,12 @@ function closeMonitor() {
 }
 ui.monitor.addEventListener("load", () => {
   ui.monitor.contentWindow.addEventListener("keydown", (e) => e.key === "Escape" && goHome());
+  const page = ui.monitor.contentDocument; // gets old-school pointers while it's on the monitor
+  const pointers = page.createElement("link");
+  pointers.rel = "stylesheet";
+  pointers.href = new URL("css/monitor.css", location.href).href;
+  page.head.append(pointers);
+  page.documentElement.classList.add("on-desk");
 });
 
 // ---------- Binder ----------

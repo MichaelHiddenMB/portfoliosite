@@ -1,0 +1,10 @@
+/* Windows 95 pointers (drawn by tools/cursors.py) for pages showing on the desk monitor.
+   js/desk.js adds this file and the on-desk class to each page there. The numbers are the pointer's tip. */
+.on-desk, .on-desk * {
+  cursor: url("../assets/cursors/arrow.png") 0 0, default;
+  cursor: image-set(url("../assets/cursors/arrow.png") 1x, url("../assets/cursors/arrow@2x.png") 2x) 0 0, default;
+}
+.on-desk :is(a, button), .on-desk :is(a, button) * {
+  cursor: url("../assets/cursors/hand.png") 5 0, pointer;
+  cursor: image-set(url("../assets/cursors/hand.png") 1x, url("../assets/cursors/hand@2x.png") 2x) 5 0, pointer;
+}

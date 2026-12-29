@@ -26,6 +26,7 @@ Then go to http://localhost:8000. VS Code's Live Server works too.
 | `projects.html` | All projects, with tag filters |
 | `fun.html` | Fun about me |
 | `css/style.css` | Styling for those pages; colors and fonts are at the top |
+| `css/monitor.css` | Windows 95 pointers for those pages when they show on the desk monitor |
 | `js/main.js` | Menu, rendering, and the fun facts list |
 | `data/links.js` | Your links |
 | `data/projects.js` | Your projects |
