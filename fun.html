@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fun · Michael McCarroll</title>
+  <meta name="description" content="The fun stuff about Michael McCarroll.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-fun">
+  <header class="site-header">
+    <a class="logo" href="index.html">MM</a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+    <nav class="site-nav">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="projects.html">Projects</a>
+      <a href="fun.html">Fun</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>The fun stuff</h1>
+    <p class="lede">The parts that don't go on a résumé.</p>
+
+    <section>
+      <h2>Currently</h2>
+      <ul class="now-list">
+        <li><span>Listening to</span> Album or artist</li>
+        <li><span>Reading</span> Book title</li>
+        <li><span>Playing</span> Game</li>
+        <li><span>Watching</span> Show or movie</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Random facts</h2>
+      <!-- Click the card to cycle through facts (edit the list in js/main.js) -->
+      <button class="fact-card" id="fact-card" type="button">
+        <span id="fact-text">Click me for a random fact.</span>
+      </button>
+    </section>
+
+    <section>
+      <h2>Favorites</h2>
+      <div class="fav-grid">
+        <div class="fav"><span class="fav-label">Food</span><span>Something</span></div>
+        <div class="fav"><span class="fav-label">Place</span><span>Somewhere</span></div>
+        <div class="fav"><span class="fav-label">Movie</span><span>Something</span></div>
+        <div class="fav"><span class="fav-label">Hobby</span><span>Something</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Gallery</h2>
+      <!-- Put images in assets/images/ and add <img> tags here -->
+      <div class="gallery">
+        <div class="gallery-placeholder">photo</div>
+        <div class="gallery-placeholder">photo</div>
+        <div class="gallery-placeholder">photo</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© <span id="year"></span> Michael McCarroll</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
