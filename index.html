@@ -7,6 +7,14 @@
   <meta name="description" content="Michael McCarroll's desk. Click around.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/desk.css">
+  <!-- Start these right away instead of one after another -->
+  <link rel="modulepreload" href="vendor/three.min.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <link rel="modulepreload" href="js/binder.js">
+  <link rel="modulepreload" href="data/cards.js">
+  <link rel="preload" href="assets/models/desk.glb" as="fetch" crossorigin>
+  <link rel="preload" href="vendor/draco/draco_wasm_wrapper.js" as="fetch" crossorigin>
+  <link rel="preload" href="vendor/draco/draco_decoder.wasm" as="fetch" crossorigin>
 </head>
 <body>
   <canvas id="scene" aria-label="A clay model of Michael's desk. Use the buttons after it to explore by keyboard."></canvas>
