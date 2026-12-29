@@ -141,20 +141,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 figure { margin: 0; }
 
 /* ---------- About ---------- */
-#about { --sheet: #93abb8; padding: 0; color: var(--black); }
-.gingham { /* checked paper in the bottom corner */
-  left: auto; right: calc(50% - 50vw); top: auto; bottom: 0; width: calc(50vw - 20 * var(--u)); height: calc(400 * var(--u));
-  --check: rgb(196 92 108 / .38);
-  background:
-    linear-gradient(90deg, var(--check) 50%, transparent 50%) 0 0 / calc(34 * var(--u)) 100%,
-    linear-gradient(var(--check) 50%, transparent 50%) 0 0 / 100% calc(34 * var(--u)),
-    #f6e6dc;
-  clip-path: polygon(100% 0, 92% 3%, 83% 11%, 75% 21%, 67% 29%, 58% 35%, 49% 43%, 40% 54%, 31% 62%, 22% 69%, 13% 79%, 6% 90%, 0 100%, 100% 100%);
-}
-#about h2 { --x: 14; --y: 34; --w: 622; width: calc(var(--w) * var(--u)); max-width: none; margin: 0; padding: 0; background: none; clip-path: none; transform: none; container-type: inline-size; }
-.real { position: absolute; inset: 0; font: 700 19cqw/1 Georgia, serif; color: transparent; white-space: nowrap; forced-color-adjust: none; }
+#about { --sheet: #8babbf; padding: 0; color: var(--black); }
+/* These keep their distance from the window's right edge (--right), so the teal paper always reaches it */
+.board > :is(.teal, .bee, .three-stars, .big-star) { left: calc(50% + 50vw - var(--right) * var(--u)); }
+.board > .teal { --right: 405; --w: 406; top: auto; bottom: 0; }
+.bee { --right: 166; --y: 72; --w: 109; }
+.three-stars { --right: 336; --y: 164; --w: 102; }
+.big-star { --right: 413; --y: 507; --w: 90; }
+.dino { --x: 8; --y: 594; --w: 76; }
+#about h2 { --x: 0; --y: 12; --w: 450; width: calc(var(--w) * var(--u)); max-width: none; margin: 0; padding: 0; background: none; clip-path: none; transform: none; container-type: inline-size; }
+.real { position: absolute; inset: 3cqw 0 0 7cqw; font: 700 19cqw/1 Georgia, serif; color: transparent; white-space: nowrap; forced-color-adjust: none; }
 .real::selection { color: transparent; background: rgb(42 95 220 / .35); }
-.bio { --x: -4; --y: 150; --w: 632; aspect-ratio: 1280 / 1000; container-type: inline-size; background: url("../assets/images/about/paper.webp") 0 0 / 100% 100%; }
+.bio { --x: 6; --y: 120; --w: 602; aspect-ratio: 1280 / 1000; container-type: inline-size; background: url("../assets/images/about/paper.webp") 0 0 / 100% 100%; }
 .bio::before { /* tape */
   content: ""; position: absolute; top: 0; left: 62%; width: 19%; height: 7%; transform: rotate(4deg);
   background: linear-gradient(90deg, rgb(255 255 255 / .25), transparent 12% 88%, rgb(255 255 255 / .25)), rgb(226 160 84 / .78);
@@ -164,11 +162,6 @@ figure { margin: 0; }
 .bio p:first-child { padding-top: 10.8cqw; }
 .bio p + p { margin-top: 2.6cqw; }
 .bio strong { font-weight: 700; }
-.hike { --x: 654; --y: 104; --w: 290; container-type: inline-size; }
-.hike .card { padding: 6% 6% 0; background: url("../assets/images/home/card.webp") 0 0 / 200px; box-shadow: 0 1px 3px rgb(23 35 43 / .4), 0 10px 26px rgb(23 35 43 / .3); transform: rotate(3deg); }
-.hike span { display: grid; place-items: center; height: 20cqw; font: 400 14cqw/1 var(--font-class); }
-.hike img, .record img { display: block; }
-.record { --x: 622; --y: 484; --w: 340; transform: rotate(-5deg); filter: drop-shadow(0 6px 10px rgb(23 35 43 / .35)); }
 
 /* Small titles in the Fun section */
 .label { width: max-content; margin: 2.8rem 0 1.1rem; padding: .1rem .8rem .2rem; background: var(--yellow); transform: rotate(-1.5deg); }
@@ -292,15 +285,17 @@ figure { margin: 0; }
   .gallery { gap: .8rem; }
   .doodle { left: calc(var(--px) * var(--u)); top: calc(var(--py) * var(--u)); width: calc(var(--pw) * var(--u)); }
   .doodle:not(.on-phones) { display: none; }
-  #about .board { --rows: 1010; }
-  #about h2 { --x: 6; --y: 34; --w: 378; }
+  #about .board { --rows: 1055; }
+  #about h2 { --x: 4; --y: 24; --w: 372; }
   .bio { --x: 2; --y: 112; --w: 386; aspect-ratio: 900 / 1160; background-image: url("../assets/images/about/paper-tall.webp"); }
   .bio p { padding: 0 11cqw; font-size: 4.75cqw; line-height: 1.45; }
   .bio p:first-child { padding-top: 14cqw; }
   .bio p + p { margin-top: 3.6cqw; }
-  .hike { --x: 150; --y: 640; --w: 210; }
-  .record { --x: 14; --y: 800; --w: 250; }
-  .gingham { width: 70vw; height: calc(300 * var(--u)); }
+  .board > .teal { --right: 300; --w: 301; }
+  .bee { --right: 112; --y: 618; --w: 88; }
+  .three-stars { --right: 256; --y: 640; --w: 92; }
+  .big-star { --right: 336; --y: 806; --w: 68; }
+  .dino { --x: 18; --y: 954; --w: 66; }
 }
 
 @media (prefers-reduced-motion: reduce) {

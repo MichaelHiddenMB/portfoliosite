@@ -702,7 +702,7 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
   closeMonitor();
   ui.monitor.hidden = false; // older saved copies of index.html have it hidden
   placeMonitor(monitorView());
-  ui.monitor.src = "home.html?v=10";
+  ui.monitor.src = "home.html?v=11";
 }, undefined, (e) => {
   console.error(e);
   ui.loading.innerHTML = 'The desk didn\'t load. <a href="home.html">Go to the site</a>';
