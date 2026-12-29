@@ -478,6 +478,9 @@ async function clickSmiski(id) {
   if (arrived && place === id) showBubble(id);
 }
 
+// The drawers and chair wait until the camera has finished zooming in.
+const zoomingIn = () => place !== "home" && running.has("camera");
+
 // ---------- Things you can click ----------
 // Node name in the model -> what it does. Labels are for the keyboard buttons only.
 const THINGS = {
@@ -485,10 +488,10 @@ const THINGS = {
   Binder: { label: () => (binder.isOpen() ? "Next page of cards" : place === "Binder" ? "Open the binder" : "Card binder"), click: clickBinder },
   Headphones: { label: () => (phones.on ? "Take off headphones" : "Put on headphones"), click: toggleHeadphones },
   Headphone_Stand: { click: toggleHeadphones },
-  Drawer_Top: { label: () => (drawers.Drawer_Top ? "Close drawer" : "Top drawer"), click: () => toggleDrawer("Drawer_Top") },
-  Drawer_Bottom: { label: () => (drawers.Drawer_Bottom ? "Close drawer" : "Bottom drawer"), click: () => toggleDrawer("Drawer_Bottom") },
+  Drawer_Top: { label: () => (drawers.Drawer_Top ? "Close drawer" : "Top drawer"), blocked: zoomingIn, click: () => zoomingIn() || toggleDrawer("Drawer_Top") },
+  Drawer_Bottom: { label: () => (drawers.Drawer_Bottom ? "Close drawer" : "Bottom drawer"), blocked: zoomingIn, click: () => zoomingIn() || toggleDrawer("Drawer_Bottom") },
   Keyboard: { label: "Keyboard", click: () => { sound.typing(); squish(parts.Keyboard_Keys, 0.5); squish(parts.Keyboard_Keys_Accent, 0.5); } },
-  Chair: { label: "Spin the chair", click: spinChair },
+  Chair: { label: "Spin the chair", blocked: zoomingIn, click: () => zoomingIn() || spinChair() },
   Tissue: { label: "Take a tissue", click: pullTissue },
   Tissue_Box: { click: () => { pullTissue(); squish(parts.Tissue_Box); } },
   Note: {
@@ -658,7 +661,11 @@ function frame(now) {
     a.time += dt;
     const t = Math.min(a.time / a.length, 1);
     a.step(t);
-    if (t === 1 && running.get(id) === a) { running.delete(id); a.done(true); }
+    if (t === 1 && running.get(id) === a) {
+      running.delete(id);
+      a.done(true);
+      pointer.moved = true; // what's under a resting mouse may be clickable now
+    }
   }
   moveBinder(dt);
   if (place === "home" && !running.has("camera")) {
