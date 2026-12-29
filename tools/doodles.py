@@ -1,0 +1,87 @@
+"""Draws the pen doodles on the Home section into assets/images/home/doodles/.
+Each shape is gone over more than once with an unsteady hand, like a quick scribble.
+To add one: describe it in SHAPES as lines through points on a 100 x 100 square, run this,
+then place it in home.html and css/style.css like the others.
+
+    python3 tools/doodles.py
+"""
+import math
+import random
+from pathlib import Path
+
+
+def line(*points, steps=14):
+    """Straight lines through the points."""
+    out = []
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        out += [(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps) for i in range(steps)]
+    return out + [points[-1]]
+
+
+def arc(cx, cy, rx, ry=None, start=0, end=360, steps=44):
+    """Part of an ellipse, in degrees; 0 is to the right and 90 is down."""
+    ry = ry or rx
+    return [(cx + rx * math.cos(math.radians(start + (end - start) * i / steps)),
+             cy + ry * math.sin(math.radians(start + (end - start) * i / steps))) for i in range(steps + 1)]
+
+
+def curve(f, steps=60):
+    return [f(i / steps) for i in range(steps + 1)]
+
+
+def hatch(cx, cy, r, gap=5):
+    """Diagonal shading inside a circle."""
+    out = []
+    d = -r + gap
+    while d < r:
+        half = math.sqrt(r * r - d * d) * 0.9
+        a, b = (cx + (d - half) * 0.707, cy + (d + half) * 0.707), (cx + (d + half) * 0.707, cy + (d - half) * 0.707)
+        out += [a, b]
+        d += gap
+    return line(*out, steps=5)
+
+
+TAU = 2 * math.pi
+SHAPES = {
+    "heart": [curve(lambda t: (50 + 2.7 * 16 * math.sin(t * TAU) ** 3,
+                               46 - 2.7 * (13 * math.cos(t * TAU) - 5 * math.cos(2 * t * TAU) - 2 * math.cos(3 * t * TAU) - math.cos(4 * t * TAU))))],
+    "spiral": [curve(lambda t: (50 + 44 * t * math.cos(t * TAU * 3.4), 50 + 44 * t * math.sin(t * TAU * 3.4)), 110)],
+    "bolt": [line((60, 4), (24, 54), (48, 52), (36, 97), (78, 38), (52, 41), (60, 4))],
+    "smiley": [arc(50, 50, 44, start=-80, end=290), line((36, 32), (36, 46), steps=5), line((62, 31), (63, 45), steps=5), arc(50, 54, 25, 21, 15, 165)],
+    "flower": [curve(lambda t: (50 + (31 + 14 * math.cos(5 * t * TAU)) * math.cos(t * TAU), 50 + (31 + 14 * math.cos(5 * t * TAU)) * math.sin(t * TAU)), 120), arc(50, 50, 9)],
+    "code": [line((28, 24), (5, 50), (28, 76)), line((60, 14), (41, 88)), line((72, 24), (95, 50), (72, 76))],
+    "headphones": [arc(50, 54, 40, 44, 180, 360), arc(50, 54, 33, 36, 184, 356), arc(14, 70, 9, 17), arc(86, 70, 9, 17), hatch(14, 70, 11, 4), hatch(86, 70, 11, 4)],
+    "pokeball": [arc(50, 50, 45), line((5, 50), (37, 50)), line((63, 50), (95, 50)), arc(50, 50, 13), arc(50, 50, 6),
+                 line((14, 40), (30, 13), (27, 44), (46, 8), (41, 33), (60, 9), (59, 33), (74, 15), (72, 42), (87, 27), (84, 43), steps=6)],
+    "squiggle": [curve(lambda t: (50 + 24 * math.sin(t * TAU * 3), 3 + 94 * t), 90)],
+    "crosses": [line((10, 14), (40, 44)), line((41, 12), (11, 45)), line((58, 60), (88, 90)), line((89, 58), (59, 91))],
+}
+
+
+def shaky(points, size):
+    """The same line, drawn by a hand that wanders a little."""
+    waves = [(random.uniform(0.5, 1) * size, random.uniform(0.02, 0.09), random.uniform(0, TAU)) for _ in range(6)]
+    out, along = [], 0
+    for i, (x, y) in enumerate(points):
+        if i:
+            along += math.dist(points[i - 1], points[i])
+        dx = sum(a * math.sin(along * f + p) for a, f, p in waves[:3]) / 1.6
+        dy = sum(a * math.sin(along * f + p) for a, f, p in waves[3:]) / 1.6
+        out.append((x + dx, y + dy))
+    return out
+
+
+random.seed(12)
+folder = Path(__file__).resolve().parent.parent / "assets/images/home/doodles"
+folder.mkdir(parents=True, exist_ok=True)
+for name, strokes in SHAPES.items():
+    paths = []
+    for stroke in strokes:
+        for width in (4.6, 3.2, 2.2):
+            points = shaky(stroke, 1.9)
+            d = "M" + " ".join(f"{x:.1f} {y:.1f}" for x, y in points)
+            paths.append(f'<path stroke-width="{width}" d="{d}"/>')
+    (folder / f"{name}.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 106 106" fill="none" stroke="#0d0c0a" '
+        f'stroke-linecap="round" stroke-linejoin="round">{"".join(paths)}</svg>\n')
+print(f"{len(SHAPES)} doodles in {folder}")
