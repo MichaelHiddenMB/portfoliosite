@@ -317,8 +317,6 @@ const THINGS = {
     click: () => { sound.pop(1.4); parts.Pencils.children.forEach((p, i) => hop(p, 0.08 + i * 0.03, undefined, 0.5 + i * 0.1)); },
   },
   Pencil_Cup: { label: "Pencil cup", click: () => { THINGS.Pencils.click(); squish(parts.Pencil_Cup); }, hidden: true },
-  Tape_Dispenser: { label: "Tape", click: () => { sound.pop(0.9); squish(parts.Tape_Dispenser, 0.25); hop(parts.Tape_Roll, 0.06); } },
-  Tape_Roll: { label: "Tape", click: () => THINGS.Tape_Dispenser.click(), hidden: true },
   Tissue: { label: "Take a tissue", click: pullTissue },
   Tissue_Box: { label: "Take a tissue", click: () => { pullTissue(); squish(parts.Tissue_Box); }, hidden: true },
   Note: {
@@ -334,13 +332,10 @@ for (const id of Object.keys(SMISKIS)) {
   // The hover label stays vague so finding them is the fun part.
   THINGS[id] = { label: () => (found.has(id) ? SMISKIS[id].name : "Who's that?"), click: () => clickSmiski(id), hidden: true };
 }
-// Furniture just squishes.
-const SQUISHY = ["Desk", "Partitions"];
-
+// Anything not listed (desk, walls, tape, carpet) does nothing when clicked.
 function thingAt(object) {
   for (let n = object; n; n = n.parent) {
     if (THINGS[n.name]) return THINGS[n.name];
-    if (SQUISHY.includes(n.name)) return { click: () => { sound.thud(); squish(object, 0.05); } };
   }
   return null;
 }
