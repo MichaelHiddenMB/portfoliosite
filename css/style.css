@@ -159,6 +159,12 @@ figure { margin: 0; }
 .three-stars { --right: 336; --y: 164; --w: 102; }
 .big-star { --right: 413; --y: 507; --w: 90; }
 .dino { --x: 8; --y: 594; --w: 76; }
+.cloud { --x: 500; --y: 26; --w: 84; --turn: -4deg; }
+.butterfly { --x: 648; --y: 56; --w: 80; --turn: 14deg; }
+.notes { --x: 638; --y: 326; --w: 60; --turn: 8deg; }
+.mushroom { --x: 168; --y: 636; --w: 70; --turn: -7deg; }
+.snail { --x: 318; --y: 640; --w: 88; --turn: 3deg; }
+.small-heart { --x: 492; --y: 630; --w: 38; --turn: 14deg; }
 #about h2 { --x: 0; --y: 12; --w: 450; width: calc(var(--w) * var(--u)); max-width: none; margin: 0; padding: 0; background: none; clip-path: none; transform: none; container-type: inline-size; }
 .real { position: absolute; inset: 3cqw 0 0 7cqw; font: 700 19cqw/1 Georgia, serif; color: transparent; white-space: nowrap; forced-color-adjust: none; }
 .real::selection { color: transparent; background: rgb(42 95 220 / .35); }
@@ -311,6 +317,10 @@ figure { margin: 0; }
   .three-stars { --right: 256; --y: 640; --w: 92; }
   .big-star { --right: 336; --y: 806; --w: 68; }
   .dino { --x: 18; --y: 954; --w: 66; }
+  .cloud { --x: 26; --y: 634; --w: 72; }
+  .notes { --x: 44; --y: 730; --w: 46; }
+  .small-heart { --x: 134; --y: 768; --w: 28; }
+  .butterfly, .mushroom, .snail { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
