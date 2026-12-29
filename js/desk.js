@@ -195,19 +195,23 @@ ui.monitor.addEventListener("load", () => {
 });
 
 // ---------- Binder ----------
-// Opens to the card pages (js/binder.js). Click the right page to go on, the left one to go back.
+// First click goes to the cover, the next one opens it to the card pages (js/binder.js).
+// Then click the right page to go on, the left one to go back.
 const binder = { open: false, cover: 0, pages: null, half: 1 };
 const HINGE = V(-0.113, 0.044, 0); // where the pages meet, inside the Binder node
 const PAGE = { w: 0.2365, h: 0.315 };
+const COVER = { w: 0.29, h: 0.345 };
 const onePage = () => camera.aspect < 1; // phones see one page at a time
 
 function binderView() {
   const zoom = onePage() ? 2.2 : 1;
   const half = Math.tan(THREE.MathUtils.degToRad(fovFor(zoom) / 2));
-  const wide = onePage() ? PAGE.w * 1.05 : PAGE.w * 2.1;
-  const dist = Math.max((PAGE.h * 1.12) / (2 * half), wide / (2 * half * camera.aspect));
+  const wide = !binder.open ? COVER.w * 1.15 : onePage() ? PAGE.w * 1.05 : PAGE.w * 2.1;
+  const tall = binder.open ? PAGE.h * 1.12 : COVER.h * 1.3;
+  const dist = Math.max(tall / (2 * half), wide / (2 * half * camera.aspect));
   const target = HINGE.clone();
-  if (onePage()) target.x += (binder.half * PAGE.w) / 2;
+  if (!binder.open) target.set(0, 0.07, 0); // the middle of the cover
+  else if (onePage()) target.x += (binder.half * PAGE.w) / 2;
   parts.Binder.localToWorld(target);
   return { target, zoom, pos: target.clone().add(V(0, Math.cos(0.14), Math.sin(0.14)).multiplyScalar(dist)) };
 }
@@ -230,25 +234,38 @@ function toggleBinder(open) {
   }).then((finished) => { if (finished && !open) binder.pages.hide(); });
 }
 
+function openBinder() {
+  toggleBinder(true);
+  flyTo("Binder", binderView, 1);
+}
+
 function clickBinder(hit) {
-  if (place !== "Binder" || !binder.open) {
-    if (!binder.open) toggleBinder(true);
-    if (place !== "Binder") lookAt("Binder", binderView);
+  if (place !== "Binder") {
+    sound.pop();
+    lookAt("Binder", binderView);
     return;
   }
+  if (!binder.open) return openBinder();
   const back = hit && (onePage() ? hit.screenX < 0 : parts.Binder.worldToLocal(hit.point.clone()).x < HINGE.x);
   turnPage(back ? -1 : 1);
 }
 
 function turnPage(way) {
-  if (place !== "Binder" || !binder.open) return;
+  if (place !== "Binder") return;
+  if (!binder.open) {
+    if (way > 0) openBinder();
+    return;
+  }
   if (onePage() && binder.half === -way && (way > 0 || binder.pages.turned() > 0)) {
     binder.half = way; // the other half of this spread
   } else if (binder.pages.turn(way, animate)) {
     sound.page();
     binder.half = -way;
   } else {
-    if (way < 0) toggleBinder(false); // back past the first page: close it
+    if (way < 0) { // back past the first page: close it
+      toggleBinder(false);
+      flyTo("Binder", binderView, 1.1);
+    }
     return;
   }
   if (onePage()) flyTo("Binder", binderView, 0.7);
@@ -435,7 +452,7 @@ async function clickSmiski(id) {
 // Node name in the model -> what it does. Labels are for the keyboard buttons only.
 const THINGS = {
   Monitor: { label: "Open my site", click: openMonitor },
-  Binder: { label: () => (binder.open ? "Next page of cards" : "Card binder"), click: clickBinder },
+  Binder: { label: () => (binder.open ? "Next page of cards" : place === "Binder" ? "Open the binder" : "Card binder"), click: clickBinder },
   Headphones: { label: () => (phones.on ? "Take off headphones" : "Put on headphones"), click: toggleHeadphones },
   Headphone_Stand: { click: toggleHeadphones },
   Drawer_Top: { label: () => (drawers.Drawer_Top ? "Close drawer" : "Top drawer"), click: () => toggleDrawer("Drawer_Top") },
