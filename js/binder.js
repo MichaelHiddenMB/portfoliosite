@@ -16,17 +16,27 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const clamp = (t) => Math.min(Math.max(t, 0), 1);
 
 // ---------- Drawing a side: nine pockets on one picture ----------
-// Decoded in the background, so drawing a side later doesn't hold up the animation.
-function loadImage(card) {
-  return fetch(`assets/cards/${card.file}`)
-    .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
-    .then((blob) => createImageBitmap(blob))
-    .catch(() => null); // leaves the pocket empty
+const PREVIEW = { file: "assets/card-previews.webp", cols: 15, w: 105, h: 147 }; // made by tools/card_previews.py
+const PREVIEW_WIDTH = 480; // pixels across a page drawn from the previews
+
+// Tries a few times before giving up, so one dropped connection doesn't lose a card.
+async function download(url) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error(`${r.status} for ${url}`);
+      return await r.blob();
+    } catch (e) {
+      if (attempt === 3) throw e;
+      await new Promise((done) => setTimeout(done, 400 * 2 ** attempt));
+    }
+  }
 }
 
-function drawSide(side, page, images) {
+// images are the sharp cards, previews the small ones all on one picture; either can be missing.
+function drawSide(side, page, width, images, previews) {
   const canvas = document.createElement("canvas");
-  canvas.width = Math.min(1440, devicePixelRatio > 1 || innerWidth > 1500 ? 1440 : 1200);
+  canvas.width = width;
   const px = canvas.width / page.w; // pixels per meter
   canvas.height = Math.round(page.h * px);
   const g = canvas.getContext("2d");
@@ -49,12 +59,17 @@ function drawSide(side, page, images) {
     g.beginPath();
     g.roundRect(x - edge, y - edge, w + edge * 2, h + edge * 2, w * 0.07);
     g.fill();
-    if (!images?.[i]) continue;
+    const card = CARDS[side * PER_SIDE + i], sharp = images?.[i];
+    if (!card || !(sharp || previews)) continue;
     g.save();
     g.beginPath();
     g.roundRect(x, y, w, h, w * 0.052);
     g.clip();
-    g.drawImage(images[i], x, y, w, h);
+    if (sharp) g.drawImage(sharp, x, y, w, h);
+    else {
+      const n = parseInt(card.file, 10) - 1, { cols, w: pw, h: ph } = PREVIEW;
+      g.drawImage(previews, (n % cols) * pw, Math.floor(n / cols) * ph, pw, ph, x, y, w, h);
+    }
     g.restore();
   }
   return canvas;
@@ -78,7 +93,7 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
     map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return map;
   }
-  const empty = [texture(drawSide(0, page)), texture(drawSide(1, page))]; // shown until the cards arrive
+  const empty = [texture(drawSide(0, page, PREVIEW_WIDTH)), texture(drawSide(1, page, PREVIEW_WIDTH))]; // shown until the previews arrive
 
   // One face of a sheet. Both faces share the same points.
   function face(sheet, position, isBack) {
@@ -174,41 +189,96 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
     return parent.localToWorld(spot).project(camera).x;
   }
 
-  // ---------- Pictures: only the pages near the open one are kept ----------
+  // ---------- Pictures ----------
+  // Every side gets a small preview that stays. Only the sides near the open one also get a sharp picture.
   let current = 0; // sheets turned to the left
-  const loaded = new Map(); // side number -> texture, or null while loading
-  const ready = []; // cards fetched, waiting for a calm frame to be drawn
+  const sharpWidth = devicePixelRatio > 1 || innerWidth > 1500 ? 1440 : 1200;
+  const loaded = new Map(); // side number -> sharp texture, or null while loading
+  const small = new Map(); // side number -> preview texture
+  const ready = []; // sides whose cards are here, waiting for a calm frame to be drawn
+  let previews = null; // the picture with every small card
+  let tidy = false; // the binder is closing: go back to the first pages once it's shut
 
   const materialOf = (side) => sheets[side >> 1].faces[side % 2].material;
   const facing = (side) => side === current * 2 - 1 || side === current * 2;
+  const away = (side) => Math.abs(side - (current * 2 - 0.5));
+
+  // Card files, each downloaded once and kept. The ones nearest the open page go first.
+  const files = new Map(); // card -> promise of its file
+  const waiting = [];
+  let busy = 0;
+  function fetchCard(card, side) {
+    if (!files.has(card)) {
+      files.set(card, new Promise((done, fail) => waiting.push({ card, side, done, fail })));
+      nextDownload();
+    }
+    return files.get(card);
+  }
+  function nextDownload() {
+    while (busy < 6 && waiting.length) {
+      let best = 0;
+      waiting.forEach((w, i) => { if (away(w.side) < away(waiting[best].side)) best = i; });
+      const [{ card, done, fail }] = waiting.splice(best, 1);
+      busy++;
+      download(`assets/cards/${card.file}`)
+        .then(done, (e) => { files.delete(card); fail(e); }) // forgotten, so it's tried again next time
+        .finally(() => { busy--; nextDownload(); });
+    }
+  }
+
+  const cardsOn = (side) => CARDS.slice(side * PER_SIDE, (side + 1) * PER_SIDE);
+
+  function loadSide(side) {
+    if (side < 0 || side >= SHEETS * 2 || loaded.has(side)) return;
+    loaded.set(side, null);
+    // Decoded in the background, so drawing it later doesn't hold up the animation.
+    const images = cardsOn(side).map((card) => fetchCard(card, side).then((file) => createImageBitmap(file)).catch(() => null));
+    Promise.all(images).then((images) => ready.push({ side, images }));
+  }
 
   function loadNear() {
     const left = current * 2 - 1; // the two sides facing you are left and left + 1
     for (const side of [...loaded.keys()]) {
       if (side >= left - 4 && side <= left + 5) continue;
-      materialOf(side).map = empty[side % 2];
+      materialOf(side).map = small.get(side) ?? empty[side % 2];
       loaded.get(side)?.dispose();
       loaded.delete(side);
     }
-    for (const side of [left + 1, left, left + 2, left + 3, left - 1, left - 2, left + 4, left - 3]) {
-      if (side < 0 || side >= SHEETS * 2 || loaded.has(side)) continue;
-      loaded.set(side, null);
-      Promise.all(CARDS.slice(side * PER_SIDE, (side + 1) * PER_SIDE).map(loadImage)).then((images) => ready.push({ side, images }));
-    }
+    for (const side of [left + 1, left, left + 2, left + 3, left - 1, left - 2, left + 4, left - 3]) loadSide(side);
   }
 
-  // Drawing a side takes a few milliseconds, so it waits until nothing is moving, unless you're looking at it.
+  // Once the binder is in use, fetch the rest of the cards too, so later pages are ready.
+  function loadAll() {
+    for (let side = 0; side < SHEETS * 2; side++) for (const card of cardsOn(side)) fetchCard(card, side).catch(() => {});
+  }
+
+  // Drawing a sharp side takes a few milliseconds, so it waits until nothing is moving, unless you're looking at it.
   function drawReady(moving) {
     const i = ready.findIndex(({ side }) => !moving || facing(side));
     if (i < 0) return;
     const [{ side, images }] = ready.splice(i, 1);
-    if (loaded.get(side) !== null) return; // no longer needed, or already drawn
-    const map = texture(drawSide(side, page, images));
+    if (loaded.get(side) === null) { // otherwise no longer needed, or already drawn
+      const map = texture(drawSide(side, page, sharpWidth, images, previews));
+      renderer.initTexture(map);
+      loaded.set(side, map);
+      materialOf(side).map = map;
+    }
     for (const image of images) image?.close();
-    renderer.initTexture(map);
-    loaded.set(side, map);
-    materialOf(side).map = map;
   }
+
+  // Previews are quick to draw: one per frame, nearest first.
+  function drawPreview() {
+    if (!previews || small.size === SHEETS * 2) return;
+    let side = -1;
+    for (let s = 0; s < SHEETS * 2; s++) if (!small.has(s) && (side < 0 || away(s) < away(side))) side = s;
+    const map = texture(drawSide(side, page, PREVIEW_WIDTH, null, previews));
+    renderer.initTexture(map);
+    small.set(side, map);
+    if (!loaded.get(side)) materialOf(side).map = map;
+  }
+
+  // Get the previews and the first pages before anyone opens the binder.
+  download(PREVIEW.file).then((file) => createImageBitmap(file)).then((image) => { previews = image; }, console.warn).then(loadNear);
 
   // ---------- Motion ----------
   const isMoving = (l) => l.held || l.t !== l.to || l.speed !== 0;
@@ -247,7 +317,9 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
       else b.t = a.t;
     }
     for (const l of moving) l.pose();
-    if (cover.t > 0) drawReady(moving.length > 0);
+    drawPreview();
+    drawReady(moving.length > 0);
+    if (tidy && cover.t === 0) { tidy = false; loadNear(); }
 
     // Hide sheets buried under others.
     let low = current, high = current - 1;
@@ -264,12 +336,14 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
     l.held = null;
     l.to = to;
     if (l !== cover) current = to ? l.i + 1 : l.i;
-    else if (!to) close();
+    else if (!to) return close();
+    else { tidy = false; loadAll(); }
     loadNear();
   }
 
   function close() {
     current = 0;
+    tidy = true;
     for (const l of leaves) { l.held = null; l.to = 0; }
   }
 
@@ -280,6 +354,7 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
     isOpen: () => cover.to === 1,
     turned: () => current,
     loaded: () => [...loaded].filter(([, map]) => map).map(([side]) => side),
+    previews: () => [...small.keys()],
     leaves,
     // way: 1 forward, -1 back. False when there is no page to turn.
     turn(way) {

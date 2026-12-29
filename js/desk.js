@@ -669,4 +669,4 @@ function frame(now) {
 }
 
 // Handy in the browser console: desk.click("Binder")
-window.desk = { camera, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ bubble: bubble?.name ?? null, place, page: binder?.turned(), open: binder?.isOpen(), cards: binder?.loaded(), busy: running.size, found: found.size, phones: phones.worn }) };
+window.desk = { camera, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ bubble: bubble?.name ?? null, place, page: binder?.turned(), open: binder?.isOpen(), cards: binder?.loaded(), previews: binder?.previews(), busy: running.size, found: found.size, phones: phones.worn }) };
