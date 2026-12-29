@@ -4,13 +4,18 @@ const SONG_VOLUME = 0.8; // 0 to 1
 
 let ctx, master, song, songGain;
 
+// Starting the browser's audio can freeze the page for over 100 ms, so js/desk.js does it while the desk loads.
+// It stays silent until the first click.
+export function prepare() {
+  if (ctx) return;
+  ctx = new AudioContext();
+  master = ctx.createGain();
+  master.gain.value = 0.8;
+  master.connect(ctx.destination);
+}
+
 function start() {
-  if (!ctx) {
-    ctx = new AudioContext();
-    master = ctx.createGain();
-    master.gain.value = 0.8;
-    master.connect(ctx.destination);
-  }
+  prepare();
   if (ctx.state === "suspended") ctx.resume();
 }
 

@@ -12,8 +12,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall);
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
 /* The site itself, laid over the monitor's screen (js/desk.js sets its size) */
-#monitor { position: fixed; border: 0; background: #16323a; opacity: 0; transition: opacity .35s; }
-#monitor.on { opacity: 1; }
+#monitor { position: fixed; border: 0; background: #16323a; opacity: 0; visibility: hidden; }
+#monitor.on { opacity: 1; visibility: visible; transition: opacity .35s; }
 
 :focus-visible { outline: 3px solid #e5863a; outline-offset: 3px; }
 

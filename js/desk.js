@@ -161,14 +161,14 @@ function monitorView() {
   return { target, pos: normal.multiplyScalar(dist + 0.016).add(target) };
 }
 
-function placeMonitor() {
+function placeMonitor(from = view) {
   const s = ui.monitor.style;
   if (innerWidth < 700) { // phones: the site takes the whole window
     Object.assign(s, { left: 0, top: 0, width: "100%", height: "100%", borderRadius: 0 });
     return;
   }
   const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const px = innerHeight / (2 * half * view.pos.distanceTo(view.target));
+  const px = innerHeight / (2 * half * from.pos.distanceTo(from.target));
   const w = SCREEN.w * px, h = SCREEN.h * px;
   Object.assign(s, {
     left: `${(innerWidth - w) / 2}px`, top: `${(innerHeight - h) / 2}px`,
@@ -180,7 +180,6 @@ async function openMonitor() {
   if (place === "Monitor") return goHome(); // clicked the frame around the screen
   if (running.has("phones") && !phones.on) return; // already taking them off
   sound.pop(0.8);
-  if (!ui.monitor.getAttribute("src")) ui.monitor.src = "home.html";
   if (phones.on) { // headphones go back on the stand first
     const from = place;
     const off = await toggleHeadphones();
@@ -189,13 +188,11 @@ async function openMonitor() {
   const arrived = await lookAt("Monitor", monitorView);
   if (!arrived || place !== "Monitor") return;
   placeMonitor();
-  ui.monitor.hidden = false;
-  requestAnimationFrame(() => ui.monitor.classList.add("on"));
+  ui.monitor.classList.add("on");
 }
 
 function closeMonitor() {
   ui.monitor.classList.remove("on");
-  ui.monitor.hidden = true;
 }
 ui.monitor.addEventListener("load", () => {
   ui.monitor.contentWindow.addEventListener("keydown", (e) => e.key === "Escape" && goHome());
@@ -695,8 +692,12 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
     b.addEventListener("click", () => { thing.click(); b.textContent = text(); });
     ui.buttons.append(b);
   }
+  try { sound.prepare(); } catch (e) { console.warn(e); } // the desk works without sound
   ui.loading.remove();
   renderer.setAnimationLoop(frame);
+  // Load the site now, at its final size but invisible, so opening the monitor only has to fade it in.
+  placeMonitor(monitorView());
+  ui.monitor.src = "home.html";
 }, undefined, (e) => {
   console.error(e);
   ui.loading.innerHTML = 'The desk didn\'t load. <a href="home.html">Go to the site</a>';
