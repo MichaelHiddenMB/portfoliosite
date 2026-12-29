@@ -133,16 +133,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .star-d { --x: 156; --y: 606; --w: 42; transform: rotate(-20deg); }
 .burst { --x: 440; --y: 214; --w: 83; fill: none; stroke: var(--black); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .doodle { transform: rotate(var(--turn, 0deg)); }
-.headphones { --x: 594; --y: 22; --w: 80; --turn: -14deg; }
-.bolt { --x: 786; --y: 10; --w: 46; --turn: 14deg; }
-.spiral { --x: 690; --y: 14; --w: 38; --turn: 0deg; }
-.flower { --x: 926; --y: 8; --w: 54; --turn: 8deg; }
-.crosses { --x: 946; --y: 196; --w: 30; --turn: 10deg; }
-.heart { --x: 944; --y: 292; --w: 50; --turn: 16deg; }
-.squiggle { --x: 930; --y: 586; --w: 62; --turn: 8deg; }
-.smiley { --x: 26; --y: 634; --w: 60; --turn: -12deg; }
-.code { --x: 258; --y: 650; --w: 84; --turn: -7deg; }
-.pokeball { --x: 722; --y: 68; --w: 62; --turn: -12deg; }
 
 /* The blank polaroids in the Fun gallery */
 .polaroid { padding: .8rem .8rem 0; }
@@ -161,17 +151,8 @@ figure { margin: 0; }
     #f6e6dc;
   clip-path: polygon(100% 0, 92% 3%, 83% 11%, 75% 21%, 67% 29%, 58% 35%, 49% 43%, 40% 54%, 31% 62%, 22% 69%, 13% 79%, 6% 90%, 0 100%, 100% 100%);
 }
-#about h2 { --x: 34; --y: 34; --w: 560; width: calc(var(--w) * var(--u)); max-width: none; margin: 0; padding: 0; background: none; clip-path: none; transform: none; container-type: inline-size; }
-.cut { display: flex; align-items: center; font-size: 18.2cqw; line-height: 1; filter: drop-shadow(0 2px 2px rgb(23 35 43 / .35)); user-select: none; }
-.cut b { display: grid; place-items: center; height: 1.12em; margin-right: -.02em; font-weight: 700; background: url("../assets/images/home/card.webp") 0 0 / 200px; background-blend-mode: multiply; }
-.cut b:nth-child(1) { width: .98em; background-color: #e8b33f; color: #7c2f3e; font-family: Georgia, serif; font-style: italic; transform: rotate(-4deg); clip-path: polygon(6% 4%, 55% 0, 97% 7%, 100% 92%, 48% 100%, 0 95%); }
-.cut b:nth-child(2) { width: .74em; background-color: #35564c; color: #f3d6cf; font-family: var(--font-loud); font-weight: 400; font-size: .88em; transform: rotate(3deg) translateY(.05em); clip-path: polygon(0 6%, 96% 0, 100% 60%, 93% 100%, 5% 96%); }
-.cut b:nth-child(3) { width: .78em; background-color: #f4e9d2; color: #c4523f; font-family: "Courier New", monospace; font-size: 1.04em; transform: rotate(-3deg); clip-path: polygon(8% 0, 92% 5%, 100% 48%, 94% 97%, 10% 100%, 0 52%); }
-.cut b:nth-child(4) { width: .8em; background-color: #d98a9b; color: #3b2a4a; font-family: Georgia, serif; transform: rotate(4deg) translateY(-.04em); clip-path: polygon(0 3%, 50% 8%, 100% 0, 96% 96%, 4% 100%); }
-.cut b:nth-child(5) { width: .66em; background-color: #4d3f63; color: #f0cf6a; font-family: var(--font-clear); transform: rotate(-5deg) translateY(.04em); clip-path: polygon(10% 0, 100% 6%, 92% 100%, 0 94%); }
-.cut b:nth-child(6) { width: 1.1em; margin-left: .2em; background-color: #c4523f; color: #fbeed6; font-family: Georgia, serif; font-style: italic; transform: rotate(3deg); clip-path: polygon(3% 8%, 60% 0, 100% 5%, 97% 94%, 40% 100%, 0 93%); }
-.cut b:nth-child(7) { width: .88em; background-color: #b9cf9c; color: #2f4a63; font-family: var(--font-loud); font-weight: 400; font-size: .92em; transform: rotate(-4deg) translateY(.03em); clip-path: polygon(0 0, 88% 5%, 100% 55%, 90% 100%, 6% 95%); }
-.real { position: absolute; inset: 0; font: 700 21cqw/1.05 Georgia, serif; color: transparent; white-space: nowrap; forced-color-adjust: none; }
+#about h2 { --x: 14; --y: 34; --w: 622; width: calc(var(--w) * var(--u)); max-width: none; margin: 0; padding: 0; background: none; clip-path: none; transform: none; container-type: inline-size; }
+.real { position: absolute; inset: 0; font: 700 19cqw/1 Georgia, serif; color: transparent; white-space: nowrap; forced-color-adjust: none; }
 .real::selection { color: transparent; background: rgb(42 95 220 / .35); }
 .bio { --x: -4; --y: 150; --w: 632; aspect-ratio: 1280 / 1000; container-type: inline-size; background: url("../assets/images/about/paper.webp") 0 0 / 100% 100%; }
 .bio::before { /* tape */
@@ -188,12 +169,6 @@ figure { margin: 0; }
 .hike span { display: grid; place-items: center; height: 20cqw; font: 400 14cqw/1 var(--font-class); }
 .hike img, .record img { display: block; }
 .record { --x: 622; --y: 484; --w: 340; transform: rotate(-5deg); filter: drop-shadow(0 6px 10px rgb(23 35 43 / .35)); }
-.cloud { --x: 668; --y: 10; --w: 76; --turn: -4deg; }
-.pine { --x: 896; --y: 18; --w: 60; --turn: 6deg; }
-.turtle { --x: 34; --y: 642; --w: 100; --turn: -6deg; }
-.eye { --x: 178; --y: 670; --w: 66; --turn: 5deg; }
-.laptop { --x: 318; --y: 644; --w: 88; --turn: -5deg; }
-.notes { --x: 470; --y: 668; --w: 62; --turn: 10deg; }
 
 /* Small titles in the Fun section */
 .label { width: max-content; margin: 2.8rem 0 1.1rem; padding: .1rem .8rem .2rem; background: var(--yellow); transform: rotate(-1.5deg); }
@@ -303,13 +278,6 @@ figure { margin: 0; }
   .smiski { --x: 272; --y: 417; --w: 64; }
   .sparkle { --x: 334; --y: 446; --w: 46; }
   .burst { display: none; }
-  .bolt { --x: 2; --y: 560; --w: 34; }
-  .spiral { --x: 354; --y: 706; --w: 32; }
-  .crosses { --x: 4; --y: 690; --w: 30; }
-  .heart { --x: 353; --y: 560; --w: 32; }
-  .smiley { --x: 1; --y: 770; --w: 34; }
-  .pokeball { --x: 354; --y: 826; --w: 32; }
-  .headphones, .flower, .squiggle, .code { display: none; }
   .star-a { --x: 34; --y: 428; --w: 40; }
   .star-b { --x: 84; --y: 446; --w: 22; }
   .star-c { --x: 190; --y: 424; --w: 44; }
@@ -322,8 +290,10 @@ figure { margin: 0; }
   .fun-top { grid-template-columns: 1fr; }
   .favs { grid-template-columns: 1fr 1fr; }
   .gallery { gap: .8rem; }
+  .doodle { left: calc(var(--px) * var(--u)); top: calc(var(--py) * var(--u)); width: calc(var(--pw) * var(--u)); }
+  .doodle:not(.on-phones) { display: none; }
   #about .board { --rows: 1010; }
-  #about h2 { --x: 14; --y: 34; --w: 350; }
+  #about h2 { --x: 6; --y: 34; --w: 378; }
   .bio { --x: 2; --y: 112; --w: 386; aspect-ratio: 900 / 1160; background-image: url("../assets/images/about/paper-tall.webp"); }
   .bio p { padding: 0 11cqw; font-size: 4.75cqw; line-height: 1.45; }
   .bio p:first-child { padding-top: 14cqw; }
@@ -331,11 +301,6 @@ figure { margin: 0; }
   .hike { --x: 150; --y: 640; --w: 210; }
   .record { --x: 14; --y: 800; --w: 250; }
   .gingham { width: 70vw; height: calc(300 * var(--u)); }
-  .turtle { --x: 28; --y: 640; --w: 78; }
-  .eye { --x: 296; --y: 912; --w: 56; }
-  .laptop { --x: 48; --y: 726; --w: 62; }
-  .notes { --x: 300; --y: 850; --w: 0; display: none; }
-  .cloud, .pine { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
