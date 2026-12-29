@@ -6,6 +6,8 @@
 
 @font-face { font-family: "Art Class"; src: url("../assets/fonts/art-class.woff") format("woff"); font-display: swap; }
 
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../assets/fonts/atkinson-hyperlegible-next.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
 /* ---------- Theme: change the look of the whole site here ---------- */
 :root {
   --ink: #171a33;
@@ -19,6 +21,7 @@
   --black: #0d0c0a;
 
   --font-loud: "Bowlby One", Impact, sans-serif;
+  --font-clear: "Atkinson Hyperlegible Next", system-ui, sans-serif; /* made by the Braille Institute for low-vision readers */
   --font-class: "Art Class", "Shantell Sans", cursive;
   --font-hand: "Shantell Sans", "Comic Sans MS", system-ui, sans-serif;
 
@@ -95,13 +98,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: url("../assets/images/home/dots.webp") 0 0 / calc(248 * var(--u));
   clip-path: polygon(0 0, 100.0% 0.0%, 99.4% 2.3%, 98.5% 5.5%, 97.2% 9.2%, 95.5% 12.8%, 93.1% 16.3%, 90.2% 19.9%, 87.0% 23.6%, 83.4% 27.2%, 79.4% 30.8%, 75.0% 34.4%, 70.4% 37.9%, 65.9% 41.4%, 61.5% 44.8%, 57.1% 48.2%, 52.7% 51.4%, 48.4% 54.7%, 44.2% 57.7%, 40.0% 60.6%, 35.9% 63.6%, 31.8% 66.7%, 27.8% 70.1%, 23.8% 73.7%, 19.9% 77.4%, 15.9% 81.4%, 11.6% 86.1%, 7.0% 91.4%, 2.9% 96.2%, 0 100%);
 }
-.board h1 { --x: 0; --y: 10; --w: 576; margin: 0; }
-.note { --x: -6; --y: 234; --w: 490; color: var(--black); transform: rotate(-1.2deg); }
-.note p { position: absolute; inset: 0 0 3%; display: grid; place-content: center; text-align: center; font: 500 7.3cqw/1.5 var(--font-hand); }
+.board h1 { --x: 0; --y: 10; --w: 576; margin: 0; z-index: 1; container-type: inline-size; } /* first in the page so it's read first, but lies on top */
+.board h1 img { display: block; }
+.board h1 ::selection { color: transparent; background: rgb(42 95 220 / .35); }
+.board h1 span { /* the real name: read aloud, searchable and selectable, lying unseen over the cut-out letters */
+  position: absolute; inset: 0; font: 700 19cqw/18.9cqw Georgia, serif; color: transparent; forced-color-adjust: none;
+}
+.note { --x: -6; --y: 234; --w: 490; color: var(--black); }
+.note p { position: absolute; inset: 0 0 1% 15.5%; display: grid; align-content: center; font: 400 7.3cqw/1.4 var(--font-clear); letter-spacing: -.01em; }
 .note p span { display: block; }
-.note mark { color: inherit; padding: 0 .12em; margin: 0 -.12em; background: linear-gradient(177deg, transparent 22%, var(--hi) 24% 84%, transparent 87%); }
-.note mark:nth-of-type(1) { --hi: #f3b9c6; }
-.note .second mark { --hi: #f6d667; }
+.note strong { font-weight: 700; }
 .note::after { /* tape */
   content: ""; position: absolute; top: 1%; left: 38%; width: 24%; height: 8.5%; transform: rotate(-3deg);
   background: linear-gradient(90deg, rgb(255 255 255 / .25), transparent 12% 88%, rgb(255 255 255 / .25)), rgb(200 199 236 / .82);
@@ -109,13 +115,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   clip-path: polygon(0 0, 2.5% 17%, 0 33%, 2.5% 50%, 0 67%, 2.5% 83%, 0 100%, 100% 100%, 97.5% 83%, 100% 67%, 97.5% 50%, 100% 33%, 97.5% 17%, 100% 0);
 }
 .photo { --x: 470; --y: 154; --w: 466; }
-.photo a {
-  display: block; padding: 5.5% 6% 0; color: var(--black); text-align: center; text-decoration: none;
+.photo .card {
+  position: relative; padding: 5.5% 6% 0; color: var(--black);
   background: url("../assets/images/home/card.webp") 0 0 / 200px; box-shadow: 0 1px 3px rgb(43 36 18 / .4), 0 10px 26px rgb(43 36 18 / .3);
   transform: rotate(-.6deg);
 }
 .photo img { aspect-ratio: 413 / 428; object-fit: cover; object-position: 52% 0; box-shadow: 0 0 0 1px rgb(43 36 18 / .25); }
-.photo span { display: flex; align-items: center; justify-content: center; gap: .25em; height: 25cqw; font: 400 13cqw/1 var(--font-class); white-space: nowrap; }
+.photo a::after { content: ""; position: absolute; inset: 0; } /* the whole polaroid is clickable */
+.photo a:focus-visible { outline: none; box-shadow: none; }
+.photo .card:has(a:focus-visible) { outline: 4px solid var(--black); outline-offset: 4px; }
+.photo a { text-decoration: none; display: flex; align-items: center; justify-content: center; gap: .25em; height: 25cqw; font: 400 13cqw/1 var(--font-class); white-space: nowrap; }
 .photo svg { width: .95em; height: .95em; flex: none; transition: transform .2s; }
 .photo a:hover svg { transform: rotate(-14deg) scale(1.12); }
 .smiski { --x: 826; --y: 63; --w: 96; }

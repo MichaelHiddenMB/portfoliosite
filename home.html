@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <!-- Changed this page, style.css, main.js or anything in data/? Raise the ?v= numbers here,
        and the one after home.html in js/desk.js, so browsers don't mix new files with old saved ones. -->
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <!-- Each link scrolls to the section with that id (js/main.js) -->
@@ -23,8 +23,9 @@
 
   <main>
     <!-- Pieces are placed in css/style.css under "Home", each with --x, --y and --w -->
-    <section class="sheet" id="home" tabindex="-1">
+    <section class="sheet" id="home" tabindex="-1" aria-label="Home">
       <div class="board">
+        <h1><img src="assets/images/home/name.webp" width="1728" height="654" alt=""><span>Michael McCarroll</span></h1>
         <div class="dots"></div>
         <img class="star-d" src="assets/images/home/star-b.webp" alt="">
         <img class="star-a" src="assets/images/home/star-a.webp" alt="">
@@ -32,16 +33,16 @@
         <img class="star-c" src="assets/images/home/star-c.webp" alt="">
         <div class="note">
           <img src="assets/images/home/paper.webp" width="1120" height="880" alt="">
-          <p><span>building tech that's</span> <span><mark>accessible</mark> by design</span> <span class="second">and <mark>fun</mark> on purpose</span></p>
+          <p><span>Building tech that’s</span> <span><strong>accessible by design</strong></span> <span>and <strong>fun on purpose.</strong></span></p>
         </div>
         <img class="smiski" src="assets/images/home/smiski.webp" alt="A Smiski peeking over the photo">
         <div class="photo">
-          <a href="#links">
+          <div class="card">
             <img src="assets/images/home/michael.webp" width="640" height="480" alt="Michael at night in a dark hoodie, looking up, with a lit city skyline behind">
-            <span>Important Links
+            <a href="#links">Important Links
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.500.500l3-3a5 5 0 0 0-7-7l-1.700 1.700"/><path d="M14 11a5 5 0 0 0-7.500-.500l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></svg>
-            </span>
-          </a>
+            </a>
+          </div>
         </div>
         <img class="sparkle" src="assets/images/home/sparkle.webp" alt="">
         <svg class="burst" viewBox="0 0 83 64" aria-hidden="true">
@@ -49,11 +50,10 @@
           <path d="M55 13 27 45Q22 52 31 44L54 18 29 49 48 24 26 48"/>
           <path d="M81 44 44 57Q36 62 46 59L76 47 42 61 66 49 40 60"/>
         </svg>
-        <h1><img src="assets/images/home/name.webp" width="1728" height="654" alt="Michael McCarroll"></h1>
       </div>
     </section>
 
-    <section class="sheet" id="about" tabindex="-1">
+    <section class="sheet" id="about" tabindex="-1" aria-label="About me">
       <div class="inner">
         <h2>About me</h2>
         <div class="scrap taped letter">
@@ -93,7 +93,7 @@
       </div>
     </section>
 
-    <section class="sheet" id="projects" tabindex="-1">
+    <section class="sheet" id="projects" tabindex="-1" aria-label="Projects">
       <div class="inner">
         <h2>Projects</h2>
         <!-- Both are filled from data/projects.js. featured: true gets the starburst. -->
@@ -102,7 +102,7 @@
       </div>
     </section>
 
-    <section class="sheet" id="fun" tabindex="-1">
+    <section class="sheet" id="fun" tabindex="-1" aria-label="The fun stuff">
       <div class="inner">
         <h2>The fun stuff</h2>
         <div class="fun-top">
@@ -137,7 +137,7 @@
       </div>
     </section>
 
-    <section class="sheet" id="links" tabindex="-1">
+    <section class="sheet" id="links" tabindex="-1" aria-label="Links">
       <div class="inner">
         <h2>Links</h2>
         <!-- Filled from data/links.js -->
