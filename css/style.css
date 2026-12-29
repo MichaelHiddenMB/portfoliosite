@@ -81,8 +81,6 @@ section { margin-bottom: 3rem; }
 .site-nav a:hover,
 .site-nav a[aria-current="page"] { color: var(--text); }
 
-.in-monitor .to-desk { display: none; }
-
 .nav-toggle {
   display: none;
   background: none;

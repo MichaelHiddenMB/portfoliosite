@@ -15,45 +15,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall);
 #monitor { position: fixed; border: 0; background: #16323a; opacity: 0; transition: opacity .35s; }
 #monitor.on { opacity: 1; }
 
-#back, #take-off, #skip, #label, #found, #hint {
-  position: fixed;
-  padding: .55rem .95rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--clay);
-  color: var(--ink);
-  font: 600 .95rem/1.2 var(--font);
-  text-decoration: none;
-  box-shadow: 0 3px 0 rgb(42 79 62 / .22);
-}
-#back, #take-off, #skip { cursor: pointer; }
-#back:hover, #take-off:hover, #skip:hover { background: #fff; }
 :focus-visible { outline: 3px solid #e5863a; outline-offset: 3px; }
-
-#back { top: 1rem; left: 1rem; }
-#skip { top: 1rem; right: 1rem; }
-#take-off { bottom: 1rem; right: 1rem; }
-#found { bottom: 1rem; left: 1rem; margin: 0; }
-#hint { bottom: 1rem; left: 50%; transform: translateX(-50%); margin: 0; width: max-content; }
-#label { top: 0; left: 0; pointer-events: none; opacity: 0; transition: opacity .12s; white-space: nowrap; }
-#label.on { opacity: 1; }
-
-#caption {
-  position: fixed;
-  left: 50%;
-  bottom: 4.5rem;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: min(90vw, 30rem);
-  margin: 0;
-  padding: .8rem 1.2rem;
-  border-radius: 1.2rem;
-  background: var(--clay);
-  font-weight: 600;
-  text-align: center;
-  box-shadow: 0 3px 0 rgb(42 79 62 / .22);
-}
-#caption:empty { display: none; }
 
 #loading { position: fixed; inset: 0; margin: auto; width: max-content; height: max-content; font-weight: 600; font-size: 1.1rem; }
 

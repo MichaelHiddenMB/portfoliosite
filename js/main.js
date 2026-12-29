@@ -24,8 +24,13 @@ function makeLink(label, url) {
 }
 
 // ---------- Every page: nav and footer ----------
-// Inside the desk monitor the page is framed, so hide the "Desk" link.
-if (window.self !== window.top) document.documentElement.classList.add("in-monitor");
+// Inside the desk monitor, the "Desk" link zooms back out instead of reloading the desk.
+if (window.parent !== window && window.parent.desk) {
+  document.querySelector(".to-desk")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    window.parent.desk.home();
+  });
+}
 
 const currentPage = location.pathname.split("/").pop() || "home.html";
 document.querySelectorAll(".site-nav a").forEach((a) => {

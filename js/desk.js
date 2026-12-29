@@ -3,23 +3,20 @@ import * as THREE from "../vendor/three.min.js";
 import * as sound from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
-const ui = {
-  canvas: $("scene"), monitor: $("monitor"), back: $("back"), caption: $("caption"), label: $("label"),
-  found: $("found"), takeOff: $("take-off"), skip: $("skip"), loading: $("loading"), hint: $("hint"), buttons: $("desk-buttons"),
-};
+const ui = { canvas: $("scene"), monitor: $("monitor"), loading: $("loading"), buttons: $("desk-buttons") };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// ---------- Smiskis: edit names and captions here ----------
-// from: where the camera sits relative to the figure (right, up, front), in its own direction.
+// ---------- Smiskis ----------
+// Where the camera sits when you click one (right, up, front), in the figure's own direction.
 const SMISKIS = {
-  Smiski_Bulb: { name: "Idea Smiski", text: "Just had an idea. Won't say what.", from: V(0.1, 0.8, 1) },
-  Smiski_Hugging: { name: "Under-desk Smiski", text: "It's nice and dark down here.", from: V(0, 0.25, 1) },
-  Smiski_Sweater: { name: "Sweater Smiski", text: "Got stuck getting dressed in the drawer.", from: V(0.1, 1.0, 1) },
-  Smiski_Pen: { name: "Pen Smiski", text: "Borrowed your pen. Not giving it back.", from: V(-0.1, 0.75, 1) },
-  Smiski_Sleepy: { name: "Sleepy Smiski", text: "Napping on the job.", from: V(-0.25, 0.3, 1) },
-  Smiski_Upside_Down: { name: "Upside-down Smiski", text: "The office looks better this way.", from: V(0.1, 0.45, 1) },
-  Smiski_Shy: { name: "Shy Smiski", text: "Saving your seat.", from: V(0.1, 1.15, 1) },
+  Smiski_Bulb: V(0.1, 0.8, 1), // on the monitor
+  Smiski_Hugging: V(0, 0.25, 1), // under the desk
+  Smiski_Sweater: V(0.1, 1.0, 1), // in the bottom drawer
+  Smiski_Pen: V(-0.1, 0.75, 1), // by the pencil cup
+  Smiski_Sleepy: V(-0.25, 0.3, 1), // on the wall
+  Smiski_Upside_Down: V(0.1, 0.45, 1), // behind the tissues
+  Smiski_Shy: V(0.1, 1.15, 1), // on the chair
 };
 
 // ---------- Scene ----------
@@ -100,9 +97,6 @@ function homeView() {
 function flyTo(name, getView, length = 1.3) {
   place = name;
   const p0 = view.pos.clone(), t0 = view.target.clone();
-  ui.back.hidden = name === "home";
-  ui.skip.hidden = name !== "home";
-  hideLabel();
   return animate("camera", length, (t) => {
     const to = getView();
     view.pos.lerpVectors(p0, to.pos, t);
@@ -114,17 +108,15 @@ function goHome() {
   if (place === "home") return;
   closeMonitor();
   if (binder.open) toggleBinder(false);
-  ui.caption.textContent = "";
   orbit.toYaw = orbit.toPitch = 0;
   orbit.yaw = orbit.pitch = 0;
   flyTo("home", homeView);
 }
 
 // Leave whatever is open before looking at something else.
-function lookAt(name, getView, caption = "") {
+function lookAt(name, getView) {
   closeMonitor();
   if (name !== "Binder" && binder.open) toggleBinder(false);
-  ui.caption.textContent = caption;
   return flyTo(name, getView);
 }
 
@@ -164,10 +156,10 @@ function placeMonitor() {
 }
 
 async function openMonitor() {
-  if (place === "Monitor") return;
+  if (place === "Monitor") return goHome(); // clicked the frame around the screen
   sound.pop(0.8);
   if (!ui.monitor.getAttribute("src")) ui.monitor.src = "home.html";
-  const arrived = await lookAt("Monitor", monitorView, "");
+  const arrived = await lookAt("Monitor", monitorView);
   if (!arrived || place !== "Monitor") return;
   placeMonitor();
   ui.monitor.hidden = false;
@@ -206,7 +198,6 @@ function clickBinder() {
     lookAt("Binder", () => ({ target: spot, pos: spot.clone().add(V(0.05, 0.95, 0.42)) }));
     toggleBinder(true);
   }
-  ui.caption.textContent = binder.open ? "Card collection coming soon." : "";
 }
 
 // ---------- Headphones ----------
@@ -214,8 +205,6 @@ const phones = { on: false, worn: 0 };
 const phonesRest = { pos: V(0, 0, 0), quat: new THREE.Quaternion() };
 function toggleHeadphones() {
   phones.on = !phones.on;
-  ui.takeOff.hidden = !phones.on;
-  hideLabel();
   const from = phones.worn;
   if (phones.on) sound.pop(1.2);
   else sound.stopMusic();
@@ -285,29 +274,25 @@ function pullTissue() {
 }
 
 // ---------- Smiski hunt ----------
-const found = new Set();
+const found = new Set(); // each new find pops a little higher
 function clickSmiski(id) {
-  const { name, text, from } = SMISKIS[id];
   if (place !== id) {
     if (id === "Smiski_Sweater") toggleDrawer("Drawer_Bottom", true);
-    lookAt(id, () => facing(parts[id], from, 0.55), `${name}: ${text}`);
+    lookAt(id, () => facing(parts[id], SMISKIS[id], 0.55));
   }
   found.add(id);
-  const total = Object.keys(SMISKIS).length;
-  ui.found.hidden = false;
-  ui.found.textContent = found.size === total ? `All ${total} Smiskis found!` : `Smiskis found: ${found.size} of ${total}`;
   sound.pop(1 + found.size * 0.12);
   hop(parts[id], 0.03);
   squish(parts[id], 0.2);
 }
 
 // ---------- Things you can click ----------
-// Node name in the model -> what it says on hover and what it does.
+// Node name in the model -> what it does. Labels are for the keyboard buttons only.
 const THINGS = {
   Monitor: { label: "Open my site", click: openMonitor },
   Binder: { label: "Card binder", click: clickBinder },
   Headphones: { label: () => (phones.on ? "Take off headphones" : "Put on headphones"), click: toggleHeadphones },
-  Headphone_Stand: { label: "Put on headphones", click: toggleHeadphones, hidden: true },
+  Headphone_Stand: { click: toggleHeadphones },
   Drawer_Top: { label: () => (drawers.Drawer_Top ? "Close drawer" : "Top drawer"), click: () => toggleDrawer("Drawer_Top") },
   Drawer_Bottom: { label: () => (drawers.Drawer_Bottom ? "Close drawer" : "Bottom drawer"), click: () => toggleDrawer("Drawer_Bottom") },
   Keyboard: { label: "Keyboard", click: () => { sound.typing(); squish(parts.Keyboard_Keys, 0.5); squish(parts.Keyboard_Keys_Accent, 0.5); } },
@@ -316,22 +301,19 @@ const THINGS = {
     label: "Pencils",
     click: () => { sound.pop(1.4); parts.Pencils.children.forEach((p, i) => hop(p, 0.08 + i * 0.03, undefined, 0.5 + i * 0.1)); },
   },
-  Pencil_Cup: { label: "Pencil cup", click: () => { THINGS.Pencils.click(); squish(parts.Pencil_Cup); }, hidden: true },
+  Pencil_Cup: { click: () => { THINGS.Pencils.click(); squish(parts.Pencil_Cup); } },
   Tissue: { label: "Take a tissue", click: pullTissue },
-  Tissue_Box: { label: "Take a tissue", click: () => { pullTissue(); squish(parts.Tissue_Box); }, hidden: true },
+  Tissue_Box: { click: () => { pullTissue(); squish(parts.Tissue_Box); } },
   Note: {
     label: "Note",
     click: () => {
       sound.pop();
-      lookAt("Note", () => { const target = center(parts.Note); return { target, pos: target.clone().add(V(0.05, 0.02, 0.75)) }; }, "Nothing written here yet.");
+      lookAt("Note", () => { const target = center(parts.Note); return { target, pos: target.clone().add(V(0.05, 0.02, 0.75)) }; });
     },
   },
-  Note_Pin: { label: "Note", click: () => THINGS.Note.click(), hidden: true },
+  Note_Pin: { click: () => THINGS.Note.click() },
 };
-for (const id of Object.keys(SMISKIS)) {
-  // The hover label stays vague so finding them is the fun part.
-  THINGS[id] = { label: () => (found.has(id) ? SMISKIS[id].name : "Who's that?"), click: () => clickSmiski(id), hidden: true };
-}
+for (const id of Object.keys(SMISKIS)) THINGS[id] = { click: () => clickSmiski(id) };
 // Anything not listed (desk, walls, tape, carpet) does nothing when clicked.
 function thingAt(object) {
   for (let n = object; n; n = n.parent) {
@@ -349,19 +331,9 @@ function pick(x, y) {
   const hit = ray.intersectObject(parts.root, true)[0];
   return hit ? thingAt(hit.object) : null;
 }
-function hideLabel() {
-  ui.label.classList.remove("on");
-  ui.canvas.style.cursor = "";
-}
 function hover() {
   const thing = pointer.inside && !pointer.down?.drag ? pick(pointer.x, pointer.y) : null;
   ui.canvas.style.cursor = thing ? "pointer" : place === "home" ? "grab" : "";
-  if (!thing?.label) return ui.label.classList.remove("on");
-  ui.label.textContent = typeof thing.label === "function" ? thing.label() : thing.label;
-  const w = ui.label.offsetWidth;
-  const x = Math.min(Math.max(pointer.x - w / 2, 8), innerWidth - w - 8);
-  ui.label.style.transform = `translate(${x}px, ${Math.max(pointer.y - 52, 8)}px)`;
-  ui.label.classList.add("on");
 }
 
 ui.canvas.addEventListener("pointermove", (e) => {
@@ -375,7 +347,6 @@ ui.canvas.addEventListener("pointermove", (e) => {
   }
 });
 ui.canvas.addEventListener("pointerdown", (e) => {
-  ui.hint.hidden = true;
   pointer.down = { x: e.clientX, y: e.clientY, yaw: orbit.toYaw, pitch: orbit.toPitch, drag: false };
   ui.canvas.setPointerCapture(e.pointerId);
 });
@@ -388,9 +359,7 @@ ui.canvas.addEventListener("pointerup", (e) => {
   else goHome();
 });
 ui.canvas.addEventListener("pointercancel", () => { pointer.down = null; });
-ui.canvas.addEventListener("pointerleave", () => { pointer.inside = false; hideLabel(); });
-ui.back.addEventListener("click", goHome);
-ui.takeOff.addEventListener("click", toggleHeadphones);
+ui.canvas.addEventListener("pointerleave", () => { pointer.inside = false; });
 addEventListener("keydown", (e) => e.key === "Escape" && goHome());
 
 // ---------- Load and run ----------
@@ -431,7 +400,7 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
   Object.assign(view, { pos: home.pos.clone(), target: home.target.clone() });
 
   for (const thing of Object.values(THINGS)) {
-    if (thing.hidden) continue;
+    if (!thing.label) continue;
     const b = document.createElement("button");
     b.type = "button";
     const text = () => (typeof thing.label === "function" ? thing.label() : thing.label);
@@ -440,7 +409,6 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
     ui.buttons.append(b);
   }
   ui.loading.remove();
-  ui.hint.hidden = false;
   renderer.setAnimationLoop(frame);
 }, undefined, (e) => {
   console.error(e);
