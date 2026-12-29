@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Michael McCarroll</title>
   <meta name="description" content="Michael McCarroll's desk. Click around.">
+  <!-- Changed desk.css, desk.js, sound.js or binder.js? Raise every ?v= here and at the top of js/desk.js,
+       so browsers don't mix new files with old saved ones. -->
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/desk.css">
+  <link rel="stylesheet" href="css/desk.css?v=2">
   <!-- Start these right away instead of one after another -->
   <link rel="modulepreload" href="vendor/three.min.js">
-  <link rel="modulepreload" href="js/sound.js">
-  <link rel="modulepreload" href="js/binder.js">
+  <link rel="modulepreload" href="js/sound.js?v=2">
+  <link rel="modulepreload" href="js/binder.js?v=2">
   <link rel="modulepreload" href="data/cards.js">
   <link rel="preload" href="assets/models/desk.glb" as="fetch" crossorigin>
   <link rel="preload" href="vendor/draco/draco_wasm_wrapper.js" as="fetch" crossorigin>
@@ -22,11 +24,11 @@
   <!-- For keyboard and screen reader users: invisible until reached with Tab. Filled by js/desk.js -->
   <nav id="desk-buttons" aria-label="Things on the desk"></nav>
 
-  <iframe id="monitor" title="Michael's website"></iframe>
+  <iframe id="monitor" title="Michael's website" style="visibility: hidden"></iframe>
 
   <p id="loading">Sculpting the desk…</p>
   <noscript><a href="home.html">Go to the site</a></noscript>
 
-  <script type="module" src="js/desk.js"></script>
+  <script type="module" src="js/desk.js?v=2"></script>
 </body>
 </html>

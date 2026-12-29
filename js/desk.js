@@ -1,7 +1,7 @@
 // The 3D desk. What each object does is listed under "Things you can click".
 import * as THREE from "../vendor/three.min.js";
-import * as sound from "./sound.js";
-import { makeBinder } from "./binder.js";
+import * as sound from "./sound.js?v=2";
+import { makeBinder } from "./binder.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 const ui = { canvas: $("scene"), monitor: $("monitor"), loading: $("loading"), buttons: $("desk-buttons") };
@@ -188,10 +188,13 @@ async function openMonitor() {
   const arrived = await lookAt("Monitor", monitorView);
   if (!arrived || place !== "Monitor") return;
   placeMonitor();
+  ui.monitor.style.visibility = "visible";
   ui.monitor.classList.add("on");
 }
 
+// Hidden from here, not the stylesheet: if it ever stayed on top, it would swallow every click on the desk.
 function closeMonitor() {
+  ui.monitor.style.visibility = "hidden";
   ui.monitor.classList.remove("on");
 }
 ui.monitor.addEventListener("load", () => {
@@ -696,6 +699,8 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
   ui.loading.remove();
   renderer.setAnimationLoop(frame);
   // Load the site now, at its final size but invisible, so opening the monitor only has to fade it in.
+  closeMonitor();
+  ui.monitor.hidden = false; // older saved copies of index.html have it hidden
   placeMonitor(monitorView());
   ui.monitor.src = "home.html";
 }, undefined, (e) => {
