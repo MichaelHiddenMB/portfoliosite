@@ -213,7 +213,7 @@ const phonesRest = { pos: V(0, 0, 0), quat: new THREE.Quaternion() };
 function toggleHeadphones() {
   phones.on = !phones.on;
   const from = phones.worn;
-  if (phones.on) sound.pop(1.2);
+  if (phones.on) { sound.pop(1.2); sound.readyMusic(); }
   else sound.stopMusic();
   return animate("phones", phones.on ? 1.6 : 1.1, (t) => { phones.worn = from + ((phones.on ? 1 : 0) - from) * t; }, linear)
     .then((finished) => {

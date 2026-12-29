@@ -18,7 +18,7 @@ Then go to http://localhost:8000. VS Code's Live Server works too.
 | --- | --- |
 | `index.html` | The 3D desk (front page) |
 | `js/desk.js` | What each object on the desk does |
-| `js/sound.js` | Click sounds and headphone music; set `SONG` to use your own file |
+| `js/sound.js` | Click sounds and headphone music; `SONG` at the top picks the file |
 | `css/desk.css` | Page around the 3D desk |
 | `home.html` | Home: intro, links, featured projects (shown on the desk monitor) |
 | `about.html` | About me |
