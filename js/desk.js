@@ -5,7 +5,7 @@ import * as sound from "./sound.js";
 const $ = (id) => document.getElementById(id);
 const ui = {
   canvas: $("scene"), monitor: $("monitor"), back: $("back"), caption: $("caption"), label: $("label"),
-  found: $("found"), takeOff: $("take-off"), skip: $("skip"), loading: $("loading"), buttons: $("desk-buttons"),
+  found: $("found"), takeOff: $("take-off"), skip: $("skip"), loading: $("loading"), hint: $("hint"), buttons: $("desk-buttons"),
 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -13,13 +13,13 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // ---------- Smiskis: edit names and captions here ----------
 // from: where the camera sits relative to the figure (right, up, front), in its own direction.
 const SMISKIS = {
-  Smiski_Bulb: { name: "Idea Smiski", text: "Just had an idea. Won't say what.", from: V(0.1, 0.2, 1) },
+  Smiski_Bulb: { name: "Idea Smiski", text: "Just had an idea. Won't say what.", from: V(0.1, 0.8, 1) },
   Smiski_Hugging: { name: "Under-desk Smiski", text: "It's nice and dark down here.", from: V(0, 0.25, 1) },
-  Smiski_Sweater: { name: "Sweater Smiski", text: "Got stuck getting dressed in the drawer.", from: V(0.1, 1.1, 1) },
-  Smiski_Pen: { name: "Pen Smiski", text: "Borrowed your pen. Not giving it back.", from: V(0.1, 0.35, 1) },
+  Smiski_Sweater: { name: "Sweater Smiski", text: "Got stuck getting dressed in the drawer.", from: V(0.1, 1.0, 1) },
+  Smiski_Pen: { name: "Pen Smiski", text: "Borrowed your pen. Not giving it back.", from: V(-0.1, 0.75, 1) },
   Smiski_Sleepy: { name: "Sleepy Smiski", text: "Napping on the job.", from: V(-0.25, 0.3, 1) },
   Smiski_Upside_Down: { name: "Upside-down Smiski", text: "The office looks better this way.", from: V(0.1, 0.45, 1) },
-  Smiski_Shy: { name: "Shy Smiski", text: "Saving your seat.", from: V(0.1, 0.35, 1) },
+  Smiski_Shy: { name: "Shy Smiski", text: "Saving your seat.", from: V(0.1, 1.15, 1) },
 };
 
 // ---------- Scene ----------
@@ -33,14 +33,14 @@ try {
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.NeutralToneMapping; // matches the Blender renders
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#c9d3c4");
 const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 60);
 scene.add(camera);
 
-scene.add(new THREE.HemisphereLight("#fffaf0", "#a9c3a2", 2.1));
+scene.add(new THREE.HemisphereLight("#fffaf0", "#a9c3a2", 2.4));
 const key = new THREE.DirectionalLight("#ffe8cc", 1.9);
 key.position.set(-1.3, 4, 2.6);
 key.castShadow = true;
@@ -234,9 +234,8 @@ function placeHeadphones() {
   }
   const lift = ease(Math.min(w / 0.6, 1)), on = ease(Math.max((w - 0.6) / 0.4, 0));
   const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const reach = Math.max(0.13 / (half * camera.aspect), 0.13);
-  const near = reach * 1.02; // cups sit right at the left and right edges
-  const far = Math.max(reach * 2.2, 0.17 / half);
+  const near = 0.066 / (half * camera.aspect * 0.86); // only the cushions peek in at the sides
+  const far = Math.max(0.17 / half, 0.2 / (half * camera.aspect));
   p2.set(0, 0.02 * (1 - on), -(far + (near - far) * on));
   camera.localToWorld(p2);
   p1.copy(phonesRest.pos);
@@ -381,6 +380,7 @@ ui.canvas.addEventListener("pointermove", (e) => {
   }
 });
 ui.canvas.addEventListener("pointerdown", (e) => {
+  ui.hint.hidden = true;
   pointer.down = { x: e.clientX, y: e.clientY, yaw: orbit.toYaw, pitch: orbit.toPitch, drag: false };
   ui.canvas.setPointerCapture(e.pointerId);
 });
@@ -445,6 +445,7 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
     ui.buttons.append(b);
   }
   ui.loading.remove();
+  ui.hint.hidden = false;
   renderer.setAnimationLoop(frame);
 }, undefined, (e) => {
   console.error(e);

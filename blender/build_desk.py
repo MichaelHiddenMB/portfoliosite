@@ -535,16 +535,17 @@ smiski("Hugging", T(x, y, ground(x, y, .3, "Carpet")) @ R(38, "Z"),
        + [tube([(s * .13, -.03, .35), (s * .195, -.17, .31), (s * .15, -.33, .27), (s * .03, -.37, .26)], .046) for s in (-1, 1)],
        T(0, -.06, .57) @ R(6, "X"))
 
-# 3. stuck in its sweater inside the bottom drawer
-smiski("Sweater", T(.60, -.235, .243) @ R(20, "Z"), legs() + [torso()], T(0, 0, .76),
+# 3. stuck in its sweater, standing on a stack of paper in the bottom drawer
+clay("Drawer_Bottom_Papers", [box(.30, .22, .16, T(.655, -.19, .315), .012)], "paper", "Drawer_Bottom", .008, 2, .003, 9, 3, 1500, layer="Drawer_Bottom")
+smiski("Sweater", T(.62, -.20, .392) @ R(20, "Z"), legs() + [torso()], T(0, 0, .76),
        [("Sweater", "leaf", [ell(.20, .185, .125, T(0, -.02, .565)), ell(.17, .155, .10, T(0, -.01, .47)),
                              tube([(-.12, -.08, .58), (-.25, -.12, .66), (-.34, -.12, .80)], .062),
                              tube([(.12, -.08, .56), (.20, -.17, .52), (.10, -.24, .50)], .058)]),
         ("Hand", "glow", [ball(.05, T(.075, -.255, .50))])], "Drawer_Bottom", "Drawer_Bottom")
 
 # 4. carrying a pen, tucked between the pencil cup and the monitor
-x, y = -.335, .29
-smiski("Pen", T(x, y, ground(x, y, .9, "Desk_Top")) @ R(22, "Z"), legs() + [torso(),
+x, y = -.345, .27
+smiski("Pen", T(x, y, ground(x, y, .9, "Desk_Top")) @ R(-28, "Z"), legs() + [torso(),
        tube([(.11, -.02, .50), (.22, -.10, .47), (.30, -.17, .50)], .046),
        tube([(-.10, -.05, .50), (-.03, -.18, .53), (.12, -.23, .58), (.25, -.20, .61)], .046)],
        T(0, 0, .77) @ R(-6, "Y"),

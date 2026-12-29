@@ -15,7 +15,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall);
 #monitor { position: fixed; border: 0; background: #16323a; opacity: 0; transition: opacity .35s; }
 #monitor.on { opacity: 1; }
 
-#back, #take-off, #skip, #label, #found {
+#back, #take-off, #skip, #label, #found, #hint {
   position: fixed;
   padding: .55rem .95rem;
   border: 0;
@@ -34,6 +34,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall);
 #skip { top: 1rem; right: 1rem; }
 #take-off { bottom: 1rem; right: 1rem; }
 #found { bottom: 1rem; left: 1rem; margin: 0; }
+#hint { bottom: 1rem; left: 50%; transform: translateX(-50%); margin: 0; width: max-content; }
 #label { top: 0; left: 0; pointer-events: none; opacity: 0; transition: opacity .12s; white-space: nowrap; }
 #label.on { opacity: 1; }
 
