@@ -77,7 +77,8 @@ function drawSide(side, page, width, images, previews) {
 
 // ---------- Cover and sheets ----------
 // Each is a "leaf": t is 0 lying on the right, 1 turned over to the left.
-// hinge and page are in the Binder node's own space. on = { page, land }: called for sounds.
+// hinge and page are in the Binder node's own space. on = { page, land, redraw }: page and land are for sounds,
+// redraw is for when a picture changes.
 export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
   const parent = parts.Binder;
   const index = [], backIndex = [];
@@ -262,6 +263,7 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
       renderer.initTexture(map);
       loaded.set(side, map);
       materialOf(side).map = map;
+      on.redraw();
     }
     for (const image of images) image?.close();
   }
@@ -275,10 +277,11 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
     renderer.initTexture(map);
     small.set(side, map);
     if (!loaded.get(side)) materialOf(side).map = map;
+    on.redraw();
   }
 
-  // Get the previews and the first pages before anyone opens the binder.
-  download(PREVIEW.file).then((file) => createImageBitmap(file)).then((image) => { previews = image; }, console.warn).then(loadNear);
+  // Get the previews before anyone opens the binder. The sharp first pages wait until someone heads for it.
+  const previewsHere = download(PREVIEW.file).then((file) => createImageBitmap(file)).then((image) => { previews = image; }, console.warn);
 
   // ---------- Motion ----------
   const isMoving = (l) => l.held || l.t !== l.to || l.speed !== 0;
@@ -305,8 +308,9 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
     if (l === cover && before !== l.t && (l.t < 0.02 ? before >= 0.02 : l.t > 0.98 && before <= 0.98)) on.land();
   }
 
+  // Says whether anything moved.
   function tick(dt) {
-    if (dt <= 0) return;
+    if (dt <= 0) return false;
     const moving = leaves.filter(isMoving);
     for (const l of moving) step(l, dt);
     // Pages can't pass through each other: the one behind gives way.
@@ -329,6 +333,7 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
       high = Math.max(high, s.i);
     }
     for (const s of sheets) s.node.visible = cover.t > 0 && s.i >= low - 1 && s.i <= high + 1;
+    return moving.length > 0;
   }
 
   // Finish a turn (to: 0 right, 1 left) and count it.
@@ -350,6 +355,7 @@ export function makeBinder({ parts, hinge, page, renderer, camera, calm, on }) {
   return {
     tick,
     close,
+    prepare() { previewsHere.then(loadNear); },
     open() { settle(cover, 1); },
     isOpen: () => cover.to === 1,
     turned: () => current,

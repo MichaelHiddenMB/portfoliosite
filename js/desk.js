@@ -32,6 +32,13 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.NeutralToneMapping; // matches the Blender renders
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false; // frame() asks for new shadows only when something moved
+
+// The picture is only redrawn when it would look different. The camera and animations are noticed by themselves;
+// anything else that changes the scene calls redraw().
+let stale = true;
+const redraw = () => { stale = true; };
+ui.canvas.addEventListener("webglcontextrestored", () => { renderer.shadowMap.needsUpdate = true; redraw(); });
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#c9d3c4");
@@ -211,10 +218,12 @@ const onePage = () => camera.aspect < 1; // phones see one page at a time
 
 // The camera glides with these: open is 0 on the cover and 1 on the pages, half is -1 left page, 1 right page.
 const gaze = { open: 0, openTo: 0, openSpeed: 0, half: 1, halfTo: 1, halfSpeed: 0 };
+const SETTLED = 1e-5; // close enough to stop, so the desk can rest
 function glide(key, dt) {
   const w = 6.5, to = gaze[key + "To"], gap = gaze[key] - to, c = gaze[key + "Speed"] + w * gap, e = Math.exp(-w * dt);
   gaze[key] = calm ? to : to + (gap + c * dt) * e;
   gaze[key + "Speed"] = calm ? 0 : (gaze[key + "Speed"] - w * c * dt) * e;
+  if (Math.abs(gaze[key] - to) < SETTLED && Math.abs(gaze[key + "Speed"]) < SETTLED) { gaze[key] = to; gaze[key + "Speed"] = 0; }
 }
 
 function binderView() {
@@ -230,15 +239,17 @@ function binderView() {
   return { target, zoom, pos: target.clone().add(V(0, Math.cos(0.14), Math.sin(0.14)).multiplyScalar(dist)) };
 }
 
+// Says whether any page moved.
 function moveBinder(dt) {
-  binder.tick(dt);
-  if (dt <= 0) return;
+  const moved = binder.tick(dt);
+  if (dt <= 0) return moved;
   glide("open", dt);
   glide("half", dt);
-  if (place !== "Binder" || running.has("camera")) return;
+  if (place !== "Binder" || running.has("camera")) return moved;
   const v = binderView();
   Object.assign(view, { pos: v.pos, target: v.target, zoom: v.zoom });
   setLens();
+  return moved;
 }
 
 function openBinder() {
@@ -254,6 +265,7 @@ function closeBinder() {
 function clickBinder(hit) {
   if (place !== "Binder") {
     sound.pop();
+    binder.prepare();
     lookAt("Binder", binderView);
   } else if (!binder.isOpen()) openBinder();
   else if (!hit) turnPage(1); // from the keyboard button
@@ -390,7 +402,7 @@ const BUBBLE_SCALE = 1 / 3; // modeled 3x size
 const CLOSER = 0.72; // floats toward the camera so nothing on the desk covers it
 
 function hideBubble() {
-  if (bubble) bubble.visible = false;
+  if (bubble) { bubble.visible = false; redraw(); }
   bubble = thinker = null;
 }
 
@@ -524,10 +536,37 @@ function thingAt(object) {
 const ray = new THREE.Raycaster();
 const pointer = { x: 0, y: 0, moved: false, down: null, inside: false };
 
+// The nearest thing under the ray. Checking every triangle on the desk is slow, so meshes are tried
+// in the order the ray reaches their boxes, stopping once the rest are all farther than the hit.
+let meshes = []; // filled when the model loads
+const toLocal = new THREE.Matrix4(), localRay = new THREE.Ray(), entry = V(0, 0, 0);
+function nearestHit() {
+  const reached = [];
+  for (const mesh of meshes) {
+    const { boundingBox } = mesh.geometry;
+    let from = 0; // binder pages bend, so they have no fixed box and are always tried
+    if (boundingBox) {
+      localRay.copy(ray.ray).applyMatrix4(toLocal.copy(mesh.matrixWorld).invert());
+      if (boundingBox.containsPoint(localRay.origin)) from = 0;
+      else if (localRay.intersectBox(boundingBox, entry)) from = entry.applyMatrix4(mesh.matrixWorld).distanceTo(ray.ray.origin);
+      else continue;
+    }
+    reached.push({ mesh, from });
+  }
+  reached.sort((a, b) => a.from - b.from);
+  let best = null;
+  for (const { mesh, from } of reached) {
+    if (best && from > best.distance) break;
+    const hit = ray.intersectObject(mesh, false)[0];
+    if (hit && (!best || hit.distance < best.distance)) best = hit;
+  }
+  return best;
+}
+
 let lastHit = null; // where the last pick landed
 function pick(x, y) {
   ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
-  const hit = ray.intersectObject(parts.root, true)[0];
+  const hit = nearestHit();
   if (hit) lastHit = { point: hit.point, object: hit.object };
   return hit ? thingAt(hit.object) : null;
 }
@@ -597,6 +636,7 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   setLens();
+  redraw(); // resizing clears the canvas
   if (parts && place === "Monitor" && !running.has("camera")) {
     const v = monitorView();
     view.pos.copy(v.pos);
@@ -617,7 +657,7 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
   parts.Screen.castShadow = false;
   binder = makeBinder({
     parts, hinge: HINGE, page: PAGE, renderer, camera, calm,
-    on: { page: sound.page, land: sound.thud },
+    on: { page: sound.page, land: sound.thud, redraw },
   });
   for (const id of Object.keys(SMISKIS)) {
     const b = bubbleOf(id);
@@ -637,6 +677,8 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
   phonesRest.quat.copy(parts.Headphones.quaternion);
   scene.add(gltf.scene);
   scene.updateMatrixWorld(true);
+  gltf.scene.traverse((n) => { if (n.isMesh) meshes.push(n); });
+  renderer.shadowMap.needsUpdate = true;
 
   // Opening view comes from Cam_Start in Blender; orbit around the middle of the desk.
   home.pos.copy(parts.Cam_Start.position);
@@ -661,9 +703,13 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
 });
 
 let last = 0;
+const drawnFrom = new THREE.Matrix4(), drawnLens = new THREE.Matrix4(); // the camera in the last picture
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
+  // Checked before stepping, so an animation's last step is drawn too.
+  let moved = false;
+  for (const id of running.keys()) if (id !== "camera") moved = true;
   for (const [id, a] of [...running]) {
     a.time += dt;
     const t = Math.min(a.time / a.length, 1);
@@ -674,11 +720,13 @@ function frame(now) {
       pointer.moved = true; // what's under a resting mouse may be clickable now
     }
   }
-  moveBinder(dt);
+  if (moveBinder(dt)) moved = true;
   if (place === "home" && !running.has("camera")) {
     const k = calm ? 1 : 1 - Math.exp(-dt * 8);
     orbit.yaw += (orbit.toYaw - orbit.yaw) * k;
     orbit.pitch += (orbit.toPitch - orbit.pitch) * k;
+    if (Math.abs(orbit.toYaw - orbit.yaw) < SETTLED) orbit.yaw = orbit.toYaw;
+    if (Math.abs(orbit.toPitch - orbit.pitch) < SETTLED) orbit.pitch = orbit.toPitch;
     const v = homeView();
     view.pos.copy(v.pos);
     view.target.copy(v.target);
@@ -689,8 +737,15 @@ function frame(now) {
   placeHeadphones();
   followHead();
   if (pointer.moved) { pointer.moved = false; hover(); }
+
+  const panned = !drawnFrom.equals(camera.matrixWorld) || !drawnLens.equals(camera.projectionMatrix);
+  if (!moved && !panned && !stale) return;
+  if (moved || (panned && phones.worn > 0)) renderer.shadowMap.needsUpdate = true; // worn headphones follow the camera
+  stale = false;
+  drawnFrom.copy(camera.matrixWorld);
+  drawnLens.copy(camera.projectionMatrix);
   renderer.render(scene, camera);
 }
 
 // Handy in the browser console: desk.click("Binder")
-window.desk = { camera, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ bubble: bubble?.name ?? null, place, page: binder?.turned(), open: binder?.isOpen(), cards: binder?.loaded(), previews: binder?.previews(), busy: running.size, found: found.size, phones: phones.worn }) };
+window.desk = { camera, redraw, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ bubble: bubble?.name ?? null, place, page: binder?.turned(), open: binder?.isOpen(), cards: binder?.loaded(), previews: binder?.previews(), busy: running.size, found: found.size, phones: phones.worn }) };
