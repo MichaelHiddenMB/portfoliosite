@@ -158,15 +158,15 @@ figure { margin: 0; }
 .bee { --right: 166; --y: 72; --w: 109; }
 .three-stars { --right: 336; --y: 164; --w: 102; }
 .big-star { --right: 413; --y: 507; --w: 90; }
-.dino { --x: 8; --y: 594; --w: 76; }
+.dino { --x: 8; --y: 612; --w: 76; }
 .cloud { --x: 500; --y: 26; --w: 84; --turn: -4deg; }
 .butterfly { --x: 648; --y: 56; --w: 80; --turn: 14deg; }
 .notes { --x: 638; --y: 326; --w: 60; --turn: 8deg; }
-.mountains { --x: 284; --y: 606; --w: 124; --turn: -3deg; }
+.mountains { --x: 284; --y: 614; --w: 116; --turn: -3deg; }
 #about h2 { --x: 0; --y: 12; --w: 450; width: calc(var(--w) * var(--u)); max-width: none; margin: 0; padding: 0; background: none; clip-path: none; transform: none; container-type: inline-size; }
 .real { position: absolute; inset: 3cqw 0 0 7cqw; font: 700 19cqw/1 Georgia, serif; color: transparent; white-space: nowrap; forced-color-adjust: none; }
 .real::selection { color: transparent; background: rgb(42 95 220 / .35); }
-.bio { --x: 6; --y: 120; --w: 602; aspect-ratio: 1280 / 1000; container-type: inline-size; background: url("../assets/images/about/paper.webp") 0 0 / 100% 100%; }
+.bio { --x: 6; --y: 112; --w: 602; aspect-ratio: 1280 / 1065; container-type: inline-size; background: url("../assets/images/about/paper.webp") 0 0 / 100% 100%; }
 .bio::before { /* tape */
   content: ""; position: absolute; top: 0; left: 62%; width: 19%; height: 7%; transform: rotate(4deg);
   background: linear-gradient(90deg, rgb(255 255 255 / .25), transparent 12% 88%, rgb(255 255 255 / .25)), rgb(226 160 84 / .78);
@@ -304,19 +304,19 @@ figure { margin: 0; }
   .smiley { --x: 1; --y: 770; --w: 34; }
   .pokeball { --x: 354; --y: 826; --w: 32; }
   .headphones, .flower, .squiggle, .code { display: none; }
-  #about .board { --rows: 1055; }
+  #about .board { --rows: 1082; }
   #about h2 { --x: 4; --y: 24; --w: 372; }
-  .bio { --x: 2; --y: 112; --w: 386; aspect-ratio: 900 / 1160; background-image: url("../assets/images/about/paper-tall.webp"); }
+  .bio { --x: 2; --y: 112; --w: 386; aspect-ratio: 900 / 1223; background-image: url("../assets/images/about/paper-tall.webp"); }
   .bio p { padding: 0 11cqw; font-size: 4.75cqw; line-height: 1.45; }
   .bio p:first-child { padding-top: 14cqw; }
   .bio p + p { margin-top: 3.6cqw; }
   .board > .teal { --right: 300; --w: 301; }
-  .bee { --right: 112; --y: 618; --w: 88; }
-  .three-stars { --right: 256; --y: 640; --w: 92; }
-  .big-star { --right: 336; --y: 806; --w: 68; }
-  .dino { --x: 18; --y: 954; --w: 66; }
-  .cloud { --x: 26; --y: 634; --w: 72; }
-  .notes { --x: 44; --y: 730; --w: 46; }
+  .bee { --right: 112; --y: 645; --w: 88; }
+  .three-stars { --right: 256; --y: 667; --w: 92; }
+  .big-star { --right: 336; --y: 833; --w: 68; }
+  .dino { --x: 18; --y: 981; --w: 66; }
+  .cloud { --x: 26; --y: 661; --w: 72; }
+  .notes { --x: 44; --y: 757; --w: 46; }
   .butterfly, .mountains { display: none; }
 }
 
