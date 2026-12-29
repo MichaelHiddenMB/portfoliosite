@@ -18,6 +18,7 @@ Then go to http://localhost:8000. VS Code's Live Server works too.
 | --- | --- |
 | `index.html` | The 3D desk (front page) |
 | `js/desk.js` | What each object on the desk does |
+| `js/binder.js` | The binder's turning pages |
 | `js/sound.js` | Click sounds and headphone music; `SONG` at the top picks the file |
 | `css/desk.css` | Page around the 3D desk |
 | `home.html` | Home: intro, links, featured projects (shown on the desk monitor) |
@@ -28,6 +29,7 @@ Then go to http://localhost:8000. VS Code's Live Server works too.
 | `js/main.js` | Menu, rendering, and the fun facts list |
 | `data/links.js` | Your links |
 | `data/projects.js` | Your projects |
+| `data/cards.js` | Cards in the binder, in page order (images in `assets/cards/`) |
 | `assets/` | 3D model, favicon, images, and `resume.pdf` (add your own) |
 | `vendor/` | three.js 0.188 and its Draco decoder, kept locally |
 
@@ -42,3 +44,5 @@ This regenerates `blender/desk.blend` and `assets/models/desk.glb`. It overwrite
 ## Credits
 
 Keyboard sounds in `assets/audio/keyboard.wav` are cut from [Wallhack K-001](https://mechvibes.com/sound-packs/wallhack-k-001) by enxircy, recorded by Euphrao's stuff, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Twelve keys were trimmed, mixed to mono, and leveled. Keep this credit (also on `fun.html`) while the sounds are in use.
+
+Card images come from [TCGdex](https://tcgdex.dev), the [Pokémon TCG API](https://pokemontcg.io), and TCGplayer via [TCGCSV](https://tcgcsv.com); the Chinese cards are cropped from collection screenshots. Card art is © Pokémon/Nintendo/Creatures/GAME FREAK.
