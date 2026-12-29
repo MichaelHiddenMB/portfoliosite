@@ -56,7 +56,7 @@ const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 function animate(id, length, step, curve = ease) {
   return new Promise((done) => {
     running.get(id)?.done(false); // a newer animation replaces the old one
-    running.set(id, { time: 0, length: calm ? 0.001 : length, step: (t) => step(curve(t), t), done });
+    running.set(id, { time: 0, length: calm ? 0.001 : Math.max(length, 0.001), step: (t) => step(curve(t), t), done });
   });
 }
 const linear = (t) => t;
@@ -244,7 +244,13 @@ function toggleDrawer(name, open = !drawers[name]) {
   node.userData.z ??= node.position.z;
   const from = node.position.z, to = node.userData.z + (open ? 0.27 : 0);
   sound.thud();
-  animate(name, 0.7, (t) => { node.position.z = from + (to - from) * t; });
+  const moved = animate(name, 0.7, (t) => { node.position.z = from + (to - from) * t; });
+
+  // Zoomed in on the drawer smiski: its thought goes away when a drawer hides it, and returns with it.
+  const inView = () => place === "Smiski_Sweater" && drawers.Drawer_Bottom && !drawers.Drawer_Top;
+  if (place !== "Smiski_Sweater") return;
+  if (!inView()) popBubble();
+  else moved.then((finished) => { if (finished && inView()) showBubble("Smiski_Sweater"); });
 }
 
 function spinChair() {
@@ -278,12 +284,31 @@ function pullTissue() {
 // Each has a clay thought bubble in the model (Bubble_Bulb and so on). The words are in blender/build_desk.py.
 const bubbleOf = (id) => parts[id.replace("Smiski", "Bubble")];
 let bubble = null; // the one showing
+let thinker = null; // the smiski it belongs to
+const bubbleOffset = V(0, 0, 0); // from the smiski to its bubble
 const BUBBLE_SCALE = 1 / 3; // modeled 3x size
 const CLOSER = 0.72; // floats toward the camera so nothing on the desk covers it
 
 function hideBubble() {
   if (bubble) bubble.visible = false;
-  bubble = null;
+  bubble = thinker = null;
+}
+
+// Shrinks away, still following the smiski, instead of vanishing.
+async function popBubble() {
+  const b = bubble;
+  if (!b) return;
+  const full = BUBBLE_SCALE * CLOSER;
+  const finished = await animate("bubble", 0.25, (t) => b.scale.setScalar(Math.max(full * (1 - t), 0.0001)));
+  if (finished && bubble === b) hideBubble();
+}
+
+// Runs every frame, so the bubble stays over the head when the chair spins or the drawer slides.
+const headAt = V(0, 0, 0);
+function followHead() {
+  if (!bubble) return;
+  thinker.getWorldPosition(headAt).add(bubbleOffset);
+  bubble.position.lerpVectors(camera.position, headAt, CLOSER);
 }
 
 // Frames the figure with room for its bubble above, and works out where the bubble goes.
@@ -316,8 +341,9 @@ function smiskiView(id) {
 function showBubble(id) {
   hideBubble();
   bubble = bubbleOf(id);
-  const { pos, bubbleAt } = smiskiView(id);
-  bubble.position.lerpVectors(pos, bubbleAt, CLOSER);
+  thinker = parts[id];
+  bubbleOffset.copy(smiskiView(id).bubbleAt).sub(thinker.getWorldPosition(V(0, 0, 0)));
+  animate("bubble", 0, () => {}); // cancels a bubble that was still shrinking
   bubble.quaternion.copy(camera.quaternion);
   bubble.scale.setScalar(BUBBLE_SCALE * CLOSER);
   bubble.visible = true;
@@ -521,9 +547,10 @@ function frame(now) {
   camera.lookAt(view.target);
   camera.updateMatrixWorld();
   placeHeadphones();
+  followHead();
   if (pointer.moved) { pointer.moved = false; hover(); }
   renderer.render(scene, camera);
 }
 
 // Handy in the browser console: desk.click("Binder")
-window.desk = { camera, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ place, busy: running.size, found: found.size, phones: phones.worn }) };
+window.desk = { camera, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ bubble: bubble?.name ?? null, place, busy: running.size, found: found.size, phones: phones.worn }) };

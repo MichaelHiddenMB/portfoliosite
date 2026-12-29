@@ -642,13 +642,13 @@ smiski("Shy", Matrix.Translation((P.translation.x, P.translation.y, sz)) @ R(48,
 # ------------------------------------------------------------ thought bubbles
 # Built 3x size and parked behind the camera; js/desk.js shows one above a smiski when it's clicked.
 THOUGHTS = {
-    "Bulb":        "im thinking...",
+    "Bulb":        "Im thinking...",
     "Sleepy":      "I could fall\nasleep up here",
     "Hugging":     "I wish I wasnt\non the floor",
-    "Shy":         "its so fun when\nthis spins",
-    "Sweater":     "its so chilly in here\nI should put this\nsweater on",
+    "Shy":         "Its so fun when\nthis spins",
+    "Sweater":     "Its so chilly in here\nI should put this\nsweater on",
     "Upside_Down": "I could really use\none of those tissues",
-    "Pen":         "this pen is\nbigger than me",
+    "Pen":         "This pen is\nbigger than me",
 }
 for i, (who, words) in enumerate(THOUGHTS.items()):
     tag = f"Bubble_{who}"; P = T(i * 1.2 - 3.6, -9, 3); group(tag, P)
