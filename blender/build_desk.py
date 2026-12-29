@@ -456,30 +456,21 @@ clay("Chair_Mat", [slab(1.02, .92, .30, .035, T(-.22, -.84, .012) @ R(-10, "Z"))
 clay("Carpet", [slab(3.1, 2.9, .28, .12, T(.05, -.25, -.06))], "carpet", "Ground", .022, 3, .010, 4, 90, 14000)
 
 # ---------------------------------------------------------------- card binder
-# Lies closed; Binder_Cover turns about its spine. Binder_Slot_1..9 have 0-1 UVs, ready for card images.
+# Lies closed; Binder_Cover turns about its spine. js/binder.js adds the card pages.
 BX, BY, BZ, BW, BH = -.50, -.165, TOP + .004, .27, .345
 group("Binder", T(BX, BY, BZ))
 SP = BX - BW / 2                                           # spine side (left)
 group("Binder_Cover", T(SP, BY, BZ + .052), "Binder")
-clay("Binder_Back", [box(BW, BH, .016, T(BX, BY, BZ + .008), .007), box(.018, BH, .056, T(SP, BY, BZ + .028), .008)],
-     "red", "Binder", .006, 2, .0022, 9, 3, 2600, layer="binder")
+clay("Binder_Back", [box(BW, BH, .016, T(BX, BY, BZ + .008), .007)], "red", "Binder", .006, 2, .0022, 9, 3, 2200, layer="binder")
+group("Binder_Spine_Hinge", T(SP, BY, BZ), "Binder")               # flattens when the cover opens
+clay("Binder_Spine", [box(.018, BH, .056, T(SP, BY, BZ + .028), .008)], "red", "Binder_Spine_Hinge", .006, 2, .0022, 9, 3, 1200, layer="binder")
 clay("Binder_Pages", [box(BW - .035, BH - .03, .026, T(BX + .006, BY, BZ + .028), .008)], "paper", "Binder", .006, 2, .0015, 10, 0, 1600, layer="binder")
 clay("Binder_Rings", [tube([(SP + .010, BY + y, BZ + .022), (SP + .013, BY + y, BZ + .045), (SP + .030, BY + y, BZ + .050),
                             (SP + .040, BY + y, BZ + .036)], .0045) for y in (-.11, 0, .11)], "grey", "Binder", .003, 1, .0008, 20, 0, 1000, layer="binder")
 clay("Binder_Cover_Board", [box(BW, BH, .016, T(BX, BY, BZ + .060), .007)], "red", "Binder_Cover", .006, 2, .0022, 9, 4, 2600, layer="cover")
-clay("Binder_Cover_Label", [box(.15, .07, .010, T(BX + .008, BY + .075, BZ + .068), .004)], "cream", "Binder_Cover", .004, 2, .001, 14, 0, 800, layer="cover")
+clay("Binder_Cover_Label", [box(.200, .110, .010, T(BX - .018, BY + .075, BZ + .068), .004)], "cream", "Binder_Cover", .004, 2, .001, 14, 0, 800, layer="cover")
+clay("Binder_Cover_Text", [lettering("my pokemon\ncards", .036, .008, T(BX - .018, BY + .078, BZ + .0745))], "navy", "Binder_Cover", .001, 2, .0006, 30, 0, 5000, layer="cover")
 clay("Binder_Cover_Strap", [box(.026, BH + .004, .010, T(BX + .105, BY, BZ + .068), .004)], "yellow", "Binder_Cover", .004, 2, .0012, 14, 0, 900, layer="cover")
-slot_mat = bpy.data.materials.new("card_slot"); slot_mat.use_nodes = True
-b = next(n for n in slot_mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-b.inputs["Base Color"].default_value = lin("C9D9DC"); b.inputs["Roughness"].default_value = .3
-for i in range(9):
-    w, h = .063, .088
-    bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
-    f = bm.faces.new([bm.verts.new(p) for p in outline(w, h, .005, 3)])
-    for l in f.loops: l[uvl].uv = (l.vert.co.x / w + .5, l.vert.co.y / h + .5)
-    me = bpy.data.meshes.new(f"Binder_Slot_{i + 1}"); bm.to_mesh(me); bm.free(); me.materials.append(slot_mat)
-    ob = bpy.data.objects.new(me.name, me); col.objects.link(ob); ob.parent = group("Binder")
-    ob.location = (.014 + (i % 3 - 1) * .069, (1 - i // 3) * .0965, .0445)
 
 # ------------------------------------------------------------------ headphones
 HP = T(-.76, .235, TOP + .205)                             # pivot sits between the ear cups

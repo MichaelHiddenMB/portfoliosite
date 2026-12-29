@@ -1,6 +1,7 @@
 // The 3D desk. What each object does is listed under "Things you can click".
 import * as THREE from "../vendor/three.min.js";
 import * as sound from "./sound.js";
+import { makePages } from "./binder.js";
 
 const $ = (id) => document.getElementById(id);
 const ui = { canvas: $("scene"), monitor: $("monitor"), loading: $("loading"), buttons: $("desk-buttons") };
@@ -82,10 +83,19 @@ function hop(node, height, id = node.uuid + "hop", length = 0.6) {
 // ---------- Camera ----------
 const LENS = 30; // vertical degrees on a wide window
 const ASPECT = 1.5; // narrower windows see a taller slice instead of cropping the sides
-const view = { pos: V(0, 2, 4), target: V(0, 0.6, 0) };
+const view = { pos: V(0, 2, 4), target: V(0, 0.6, 0), zoom: 1 };
 const home = { pos: V(0, 2, 4), target: V(0, 0.6, 0) };
 let place = "home"; // what the camera is looking at
 let orbit = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0 };
+
+function fovFor(zoom) {
+  const half = Math.tan(THREE.MathUtils.degToRad(LENS / 2)) / zoom;
+  return THREE.MathUtils.radToDeg(2 * Math.atan(camera.aspect < ASPECT ? (half * ASPECT) / camera.aspect : half));
+}
+function setLens() {
+  camera.fov = fovFor(view.zoom);
+  camera.updateProjectionMatrix();
+}
 
 function homeView() {
   const s = new THREE.Spherical().setFromVector3(home.pos.clone().sub(home.target));
@@ -97,9 +107,12 @@ function homeView() {
 function flyTo(name, getView, length = 1.3) {
   place = name;
   hideBubble();
-  const p0 = view.pos.clone(), t0 = view.target.clone();
+  const p0 = view.pos.clone(), t0 = view.target.clone(), z0 = view.zoom;
   return animate("camera", length, (t) => {
+    camera.fov = fovFor(1); // other views measure with the normal lens
     const to = getView();
+    view.zoom = z0 + ((to.zoom ?? 1) - z0) * t;
+    setLens();
     view.pos.lerpVectors(p0, to.pos, t);
     view.target.lerpVectors(t0, to.target, t);
   });
@@ -182,29 +195,63 @@ ui.monitor.addEventListener("load", () => {
 });
 
 // ---------- Binder ----------
-const binder = { open: false };
+// Opens to the card pages (js/binder.js). Click the right page to go on, the left one to go back.
+const binder = { open: false, cover: 0, pages: null, half: 1 };
+const HINGE = V(-0.113, 0.044, 0); // where the pages meet, inside the Binder node
+const PAGE = { w: 0.2365, h: 0.315 };
+const onePage = () => camera.aspect < 1; // phones see one page at a time
+
+function binderView() {
+  const zoom = onePage() ? 2.2 : 1;
+  const half = Math.tan(THREE.MathUtils.degToRad(fovFor(zoom) / 2));
+  const wide = onePage() ? PAGE.w * 1.05 : PAGE.w * 2.1;
+  const dist = Math.max((PAGE.h * 1.12) / (2 * half), wide / (2 * half * camera.aspect));
+  const target = HINGE.clone();
+  if (onePage()) target.x += (binder.half * PAGE.w) / 2;
+  parts.Binder.localToWorld(target);
+  return { target, zoom, pos: target.clone().add(V(0, Math.cos(0.14), Math.sin(0.14)).multiplyScalar(dist)) };
+}
+
 function toggleBinder(open) {
   binder.open = open;
+  binder.half = 1;
   const cover = parts.Binder_Cover;
-  const from = cover.rotation.z, to = open ? Math.PI * 0.985 : 0;
+  const from = binder.cover, to = open ? 1 : 0;
+  cover.userData.y ??= cover.position.y;
   sound.thud();
-  // The spine is as thick as the binder, so the cover drops to the desk as it turns.
-  const y0 = cover.position.y;
-  cover.userData.y ??= y0;
-  const y1 = cover.userData.y - (open ? 0.036 : 0);
-  animate("binder", 0.9, (t) => {
-    cover.rotation.z = from + (to - from) * t;
-    cover.position.y = y0 + (y1 - y0) * t;
-  });
+  if (open) binder.pages.show();
+  else binder.pages.close(animate); // turned pages fall back just ahead of the cover
+  animate("binder", open ? 0.9 : 1.1, (t) => {
+    binder.cover = from + (to - from) * t;
+    cover.rotation.z = Math.PI * 0.985 * binder.cover;
+    // The spine is as thick as the binder, so the cover drops to the desk as it turns.
+    cover.position.y = cover.userData.y - 0.036 * binder.cover;
+    parts.Binder_Spine_Hinge.scale.y = 1 - 0.45 * binder.cover; // out of the way of the turned pages
+  }).then((finished) => { if (finished && !open) binder.pages.hide(); });
 }
-function clickBinder() {
-  if (place === "Binder") {
-    toggleBinder(!binder.open);
-  } else {
-    const spot = V(-0.63, 0.8, 0.17);
-    lookAt("Binder", () => ({ target: spot, pos: spot.clone().add(V(0.05, 0.95, 0.42)) }));
-    toggleBinder(true);
+
+function clickBinder(hit) {
+  if (place !== "Binder" || !binder.open) {
+    if (!binder.open) toggleBinder(true);
+    if (place !== "Binder") lookAt("Binder", binderView);
+    return;
   }
+  const back = hit && (onePage() ? hit.screenX < 0 : parts.Binder.worldToLocal(hit.point.clone()).x < HINGE.x);
+  turnPage(back ? -1 : 1);
+}
+
+function turnPage(way) {
+  if (place !== "Binder" || !binder.open) return;
+  if (onePage() && binder.half === -way && (way > 0 || binder.pages.turned() > 0)) {
+    binder.half = way; // the other half of this spread
+  } else if (binder.pages.turn(way, animate)) {
+    sound.page();
+    binder.half = -way;
+  } else {
+    if (way < 0) toggleBinder(false); // back past the first page: close it
+    return;
+  }
+  if (onePage()) flyTo("Binder", binderView, 0.7);
 }
 
 // ---------- Headphones ----------
@@ -388,7 +435,7 @@ async function clickSmiski(id) {
 // Node name in the model -> what it does. Labels are for the keyboard buttons only.
 const THINGS = {
   Monitor: { label: "Open my site", click: openMonitor },
-  Binder: { label: "Card binder", click: clickBinder },
+  Binder: { label: () => (binder.open ? "Next page of cards" : "Card binder"), click: clickBinder },
   Headphones: { label: () => (phones.on ? "Take off headphones" : "Put on headphones"), click: toggleHeadphones },
   Headphone_Stand: { click: toggleHeadphones },
   Drawer_Top: { label: () => (drawers.Drawer_Top ? "Close drawer" : "Top drawer"), click: () => toggleDrawer("Drawer_Top") },
@@ -420,9 +467,11 @@ function thingAt(object) {
 const ray = new THREE.Raycaster();
 const pointer = { x: 0, y: 0, moved: false, down: null, inside: false };
 
+let lastHit = null; // where the last pick landed
 function pick(x, y) {
   ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
   const hit = ray.intersectObject(parts.root, true)[0];
+  if (hit) lastHit = { point: hit.point, screenX: (x / innerWidth) * 2 - 1 };
   return hit ? thingAt(hit.object) : null;
 }
 // Smiskis are tiny from the opening view, so a near miss still counts.
@@ -459,22 +508,34 @@ ui.canvas.addEventListener("pointerdown", (e) => {
 ui.canvas.addEventListener("pointerup", (e) => {
   const d = pointer.down;
   pointer.down = null;
-  if (!d || d.drag || !parts) return;
+  if (!d || !parts) return;
+  if (d.drag) { // swipe to turn the binder's pages
+    const dx = e.clientX - d.x;
+    if (place === "Binder" && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - d.y)) turnPage(dx < 0 ? 1 : -1);
+    return;
+  }
   const thing = pickNearSmiski(e.clientX, e.clientY, e.pointerType === "touch" ? 16 : 10);
-  if (thing) thing.click();
+  if (thing) thing.click(lastHit);
   else goHome();
 });
 ui.canvas.addEventListener("pointercancel", () => { pointer.down = null; });
 ui.canvas.addEventListener("pointerleave", () => { pointer.inside = false; });
-addEventListener("keydown", (e) => e.key === "Escape" && goHome());
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") goHome();
+  if (e.key === "ArrowRight") turnPage(1);
+  if (e.key === "ArrowLeft") turnPage(-1);
+});
 
 // ---------- Load and run ----------
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
-  const half = Math.tan(THREE.MathUtils.degToRad(LENS / 2));
-  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(camera.aspect < ASPECT ? (half * ASPECT) / camera.aspect : half));
-  camera.updateProjectionMatrix();
+  setLens();
+  if (parts && place === "Binder" && !running.has("camera")) {
+    const v = binderView();
+    Object.assign(view, { pos: v.pos, target: v.target, zoom: v.zoom });
+    setLens();
+  }
   if (parts && place === "Monitor" && !running.has("camera")) {
     const v = monitorView();
     view.pos.copy(v.pos);
@@ -493,6 +554,7 @@ new THREE.GLTFLoader().setDRACOLoader(draco).load("assets/models/desk.glb", (glt
     if (n.isMesh) n.castShadow = n.receiveShadow = true;
   });
   parts.Screen.castShadow = false;
+  binder.pages = makePages(parts.Binder, HINGE, PAGE, renderer);
   for (const id of Object.keys(SMISKIS)) {
     const b = bubbleOf(id);
     b.quaternion.identity();
@@ -562,4 +624,4 @@ function frame(now) {
 }
 
 // Handy in the browser console: desk.click("Binder")
-window.desk = { camera, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ bubble: bubble?.name ?? null, place, busy: running.size, found: found.size, phones: phones.worn }) };
+window.desk = { camera, click: (name) => THINGS[name].click(), home: goHome, parts: () => parts, state: () => ({ bubble: bubble?.name ?? null, place, page: binder.pages?.turned(), cards: binder.pages?.loaded(), busy: running.size, found: found.size, phones: phones.worn }) };

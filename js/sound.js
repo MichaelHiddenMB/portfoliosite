@@ -39,6 +39,24 @@ export function thud() {
   note(150, ctx.currentTime, 0.16, { gain: 0.2, attack: 0.004, bend: 0.5 });
 }
 
+// A binder page turning: a short breath of filtered noise.
+export function page() {
+  start();
+  const length = 0.4, at = ctx.currentTime;
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI) ** 2;
+  const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain();
+  source.buffer = buffer;
+  filter.type = "bandpass";
+  filter.Q.value = 0.8;
+  filter.frequency.setValueAtTime(1400, at);
+  filter.frequency.exponentialRampToValueAtTime(3800, at + length);
+  g.gain.value = 0.16;
+  source.connect(filter).connect(g).connect(master);
+  source.start(at);
+}
+
 // ---------- Keyboard: real switches ----------
 // "Wallhack K-001" by enxircy, recorded by Euphrao's stuff, CC BY 4.0
 // https://mechvibes.com/sound-packs/wallhack-k-001
