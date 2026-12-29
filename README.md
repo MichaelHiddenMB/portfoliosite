@@ -46,6 +46,6 @@ This regenerates `blender/desk.blend` and `assets/models/desk.glb`. It overwrite
 
 Keyboard sounds in `assets/audio/keyboard.wav` are cut from [Wallhack K-001](https://mechvibes.com/sound-packs/wallhack-k-001) by enxircy, recorded by Euphrao's stuff, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Twelve keys were trimmed, mixed to mono, and leveled. Keep this credit (also at the bottom of `home.html`) while the sounds are in use.
 
-Fonts are [Bowlby One](https://fonts.google.com/specimen/Bowlby+One) and [Shantell Sans](https://fonts.google.com/specimen/Shantell+Sans), both under the SIL Open Font License.
+The handwriting on the top bar and "Important Links" is Art Class (from ffonts.net, "Copyright belongs to the Creator", made with MyScriptFont). The other fonts are [Bowlby One](https://fonts.google.com/specimen/Bowlby+One) and [Shantell Sans](https://fonts.google.com/specimen/Shantell+Sans), both under the SIL Open Font License.
 
 Card images come from [TCGdex](https://tcgdex.dev), the [Pokémon TCG API](https://pokemontcg.io), and TCGplayer via [TCGCSV](https://tcgcsv.com); the Chinese cards are cropped from collection screenshots. Card art is © Pokémon/Nintendo/Creatures/GAME FREAK.

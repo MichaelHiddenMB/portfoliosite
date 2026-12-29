@@ -35,7 +35,7 @@ if (window.parent !== window && window.parent.desk) {
 const bar = document.querySelector(".bar");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const sectionLinks = [...bar.querySelectorAll('a[href^="#"]')];
-sectionLinks.forEach((a) => {
+document.querySelectorAll('a[href^="#"]').forEach((a) => {
   const section = document.querySelector(a.hash);
   a.addEventListener("click", (e) => {
     e.preventDefault();
