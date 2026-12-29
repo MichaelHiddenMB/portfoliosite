@@ -409,8 +409,23 @@ for v in bm.verts:
                    v.co.z * .047 + .010 * math.sin(a * 3) * up))
 bm.transform(TIS @ T(0, 0, .125) @ R(10, "Y"))
 clay("Tissue", [bm], "paper", "Props", lump=.004, scale=26, remesh=False, tris=2200)
-clay("Note", [box(.17, .014, .22, T(-.52, .449, 1.13) @ R(4, "Y"), .006)], "paper", "Props", .004, 1, .003, 9, 0, 1200)
-clay("Note_Pin", [ball(.015, T(-.525, .436, 1.215), 16)], "red", "Props", lump=.001, scale=20, remesh=False, tris=300)
+NOTE_TEXT = "Find the\nhidden\nsmiskis\n>:D"
+NOTE_FONT = "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf"   # Blender's own font if missing
+NOTE = T(-.60, .449, 1.185) @ R(4, "Y")
+clay("Note", [box(.18, .014, .22, NOTE, .006)], "paper", "Props", .004, 1, .003, 9, 0, 1200)
+clay("Note_Pin", [ball(.013, NOTE @ T(0, -.012, .092), 16)], "red", "Props", lump=.001, scale=20, remesh=False, tris=300)
+
+def lettering(text, size, depth, M):
+    c = bpy.data.curves.new("t", "FONT"); c.body = text; c.size = size; c.extrude = depth / 2
+    c.align_x = c.align_y = "CENTER"; c.space_line = .92
+    if os.path.exists(NOTE_FONT): c.font = bpy.data.fonts.load(NOTE_FONT)
+    ob = bpy.data.objects.new("t", c); col.objects.link(ob)
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); bm.transform(M)
+    return bm
+clay("Note_Text", [lettering(NOTE_TEXT, .040, .010, NOTE @ T(0, -.008, -.018) @ R(90, "X"))], "navy", "Props", .0011, 2, .0006, 30, 0, 6000)
 
 # --- chair, built facing +Y (toward the desk)
 CH = T(-.24, -.80, .03) @ R(-24, "Z")

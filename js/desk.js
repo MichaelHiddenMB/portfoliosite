@@ -312,6 +312,7 @@ const THINGS = {
     },
   },
   Note_Pin: { click: () => THINGS.Note.click() },
+  Note_Text: { click: () => THINGS.Note.click() },
 };
 for (const id of Object.keys(SMISKIS)) THINGS[id] = { click: () => clickSmiski(id) };
 // Anything not listed (desk, walls, tape, carpet) does nothing when clicked.
