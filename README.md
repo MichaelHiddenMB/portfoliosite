@@ -30,6 +30,7 @@ Then go to http://localhost:8000. VS Code's Live Server works too.
 | `data/links.js` | Your links |
 | `data/projects.js` | Your projects |
 | `data/cards.js` | Cards in the binder, in page order (images in `assets/cards/`) |
+| `tools/cursors.py` | Draws the Windows 95 pointers in `assets/cursors/`, used on the desk computer |
 | `tools/card_previews.py` | Rebuilds `assets/card-previews.webp`, the small cards shown while the sharp ones load. Run it after adding or changing card images |
 | `assets/` | 3D model, favicon, images, and `resume.pdf` (add your own) |
 | `vendor/` | three.js 0.188 and its Draco decoder, kept locally |

@@ -24,8 +24,9 @@ function makeLink(label, url) {
 }
 
 // ---------- Every page: nav and footer ----------
-// Inside the desk monitor, the "Desk" link zooms back out instead of reloading the desk.
+// Inside the desk monitor, the pointer changes and the "Desk" link zooms back out instead of reloading the desk.
 if (window.parent !== window && window.parent.desk) {
+  document.documentElement.classList.add("on-desk"); // old-school pointers, see css/style.css
   document.querySelector(".to-desk")?.addEventListener("click", (e) => {
     e.preventDefault();
     window.parent.desk.home();

@@ -214,3 +214,14 @@ section { margin-bottom: 3rem; }
   .about-intro { grid-template-columns: 1fr; }
   .about-intro .photo { max-width: 200px; }
 }
+
+/* ---------- On the desk computer: Windows 95 pointers (drawn by tools/cursors.py) ---------- */
+/* js/main.js adds .on-desk when the page is showing on the monitor. The numbers are the pointer's tip. */
+.on-desk, .on-desk * {
+  cursor: url("../assets/cursors/arrow.png") 0 0, default;
+  cursor: image-set(url("../assets/cursors/arrow.png") 1x, url("../assets/cursors/arrow@2x.png") 2x) 0 0, default;
+}
+.on-desk :is(a, button), .on-desk :is(a, button) * {
+  cursor: url("../assets/cursors/hand.png") 5 0, pointer;
+  cursor: image-set(url("../assets/cursors/hand.png") 1x, url("../assets/cursors/hand@2x.png") 2x) 5 0, pointer;
+}
