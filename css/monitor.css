@@ -8,3 +8,8 @@
   cursor: url("../assets/cursors/hand.png") 12 0, pointer;
   cursor: image-set(url("../assets/cursors/hand.png") 1x, url("../assets/cursors/hand@2x.png") 2x) 12 0, pointer;
 }
+/* Browsers swap in the normal pointer wherever a custom one wouldn't fully fit on the screen.
+   The hand is 44px tall, so the links hotbar sits high enough for it to fit everywhere on the bar. */
+@media (min-width: 641px) {
+  .on-desk .hotbar { bottom: 48px; }
+}

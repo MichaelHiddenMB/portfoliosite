@@ -202,7 +202,7 @@ ui.monitor.addEventListener("load", () => {
   const page = ui.monitor.contentDocument; // gets old-school pointers while it's on the monitor
   const pointers = page.createElement("link");
   pointers.rel = "stylesheet";
-  pointers.href = new URL("css/monitor.css", location.href).href;
+  pointers.href = new URL("css/monitor.css?v=2", location.href).href;
   page.head.append(pointers);
   page.documentElement.classList.add("on-desk");
 });
