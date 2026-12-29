@@ -61,15 +61,40 @@ document.querySelectorAll(".sheet").forEach((s) => watcher.observe(s));
 const year = document.getElementById("year");
 if (year) year.textContent = new Date().getFullYear();
 
-// ---------- Links ----------
-const linkList = document.getElementById("link-list");
-if (linkList) {
-  (window.LINKS || []).forEach(({ label, url }) => {
-    const li = el("li");
-    li.append(makeLink(label, url));
-    linkList.append(li);
-  });
+// ---------- Links: the hotbar ----------
+const hotbar = document.getElementById("hotbar");
+const hotbarButtons = document.querySelectorAll('[aria-controls="hotbar"]');
+let openedBy = null; // where the keyboard goes back to when it closes
+
+document.getElementById("hotbar-slots").append(...(window.LINKS || []).map(({ label, url, icon }) => {
+  const li = el("li"), a = el("a", "slot"), img = el("img");
+  a.href = url;
+  if (!url.startsWith("mailto:")) {
+    a.target = "_blank";
+    a.rel = "noopener";
+  }
+  img.src = `assets/images/hotbar/${icon}`;
+  img.alt = "";
+  a.append(img, el("span", "tip", label));
+  li.append(a);
+  return li;
+}));
+
+function showHotbar(open, button) {
+  hotbar.hidden = !open;
+  hotbarButtons.forEach((b) => b.setAttribute("aria-expanded", String(open)));
+  if (open) {
+    openedBy = button;
+    hotbar.querySelector(".slot").focus({ preventScroll: true });
+  } else openedBy?.focus({ preventScroll: true });
 }
+hotbarButtons.forEach((b) => b.addEventListener("click", () => showHotbar(hotbar.hidden, b)));
+document.getElementById("hotbar-close").addEventListener("click", () => showHotbar(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || hotbar.hidden) return;
+  e.stopPropagation(); // on the desk monitor, Escape would also leave the computer
+  showHotbar(false);
+});
 
 // ---------- Projects ----------
 function projectCard(project) {

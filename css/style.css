@@ -35,7 +35,7 @@
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-padding-top: var(--bar); background: var(--red); }
+html { scroll-padding-top: var(--bar); background: #fff; }
 body { margin: 0; color: var(--ink); font: 500 1.05rem/1.55 var(--font-hand); overflow-x: hidden; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
@@ -56,16 +56,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 10px;
   background: var(--tan); clip-path: var(--torn-1); transform: scaleY(-1); pointer-events: none;
 }
-.bar a { position: relative; z-index: 1; padding: .35rem .2rem; font: 400 1.75rem/1 var(--font-class); text-decoration: none; white-space: nowrap; }
-.bar a::after { /* a pen scribble under the section you're in */
+.bar :is(a, button) { position: relative; z-index: 1; padding: .35rem .2rem; border: 0; background: none; font: 400 1.75rem/1 var(--font-class); text-decoration: none; white-space: nowrap; }
+.bar :is(a, button)::after { /* a pen scribble under the section you're in */
   content: ""; position: absolute; left: 0; right: 0; bottom: -.15rem; height: .6rem;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath d='M2 5 97 2 8 8 94 6 30 10.500' fill='none' stroke='%230d0c0a' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%;
   clip-path: inset(0 100% 0 0); transition: clip-path .25s;
 }
-.bar a:hover::after, .bar a[aria-current]::after { clip-path: inset(0 -2px 0 0); }
+.bar :is(a, button):hover::after, .bar a[aria-current]::after, .bar [aria-expanded="true"]::after { clip-path: inset(0 -2px 0 0); }
 
 /* ---------- Sheets ---------- */
-.sheet { position: relative; padding: 4.5rem 1.5rem 5.5rem; background-color: var(--sheet); }
+.sheet { position: relative; overflow-x: clip; padding: 4.5rem 1.5rem 5.5rem; background-color: var(--sheet); }
 .sheet::before, .sheet::after { content: ""; position: absolute; left: 0; right: 0; height: 26px; pointer-events: none; }
 .sheet::before { top: -19px; background: var(--paper); clip-path: var(--torn-2); } /* the white inside of the tear */
 .sheet::after { top: -13px; background: var(--sheet); clip-path: var(--torn-1); }
@@ -120,11 +120,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transform: rotate(-.6deg);
 }
 .photo img { aspect-ratio: 413 / 428; object-fit: cover; object-position: 52% 0; box-shadow: 0 0 0 1px rgb(43 36 18 / .25); }
-.photo a { /* only the strip under the photo */
-  margin: 0 -6.8%; text-decoration: none; color: inherit; display: flex; align-items: center; justify-content: center; gap: .25em; height: 25cqw; font: 400 13cqw/1 var(--font-class); white-space: nowrap; }
-.photo a:focus-visible { outline: 4px solid var(--black); outline-offset: -6px; box-shadow: none; }
+.photo button { /* only the strip under the photo */
+  width: calc(100% + 12cqw); margin: 0 -6cqw; padding: 0; border: 0; background: none; color: inherit; display: flex; align-items: center; justify-content: center; gap: .25em; height: 25cqw; font: 400 13cqw/1 var(--font-class); white-space: nowrap; }
+.photo button:focus-visible { outline: 4px solid var(--black); outline-offset: -6px; box-shadow: none; }
 .photo svg { width: .95em; height: .95em; flex: none; transition: transform .2s; }
-.photo a:hover svg { transform: rotate(-14deg) scale(1.12); }
+.photo button:hover svg { transform: rotate(-14deg) scale(1.12); }
 .smiski { --x: 826; --y: 63; --w: 96; }
 .sparkle { --x: 911; --y: 102; --w: 69; }
 .star-a { --x: 98; --y: 640; --w: 54; }
@@ -224,22 +224,43 @@ figure { margin: 0; }
 .gallery .polaroid:nth-child(3n) { transform: rotate(4deg); }
 .blank { aspect-ratio: 1; background: radial-gradient(#9dbcff 30%, transparent 32%) 0 0 / 14px 14px #dfe9ff; }
 
-/* ---------- Links ---------- */
-#links { --sheet: var(--red); min-height: calc(100vh - var(--bar)); display: flex; flex-direction: column; padding-bottom: 2.5rem; }
-#links .inner { width: 100%; flex: 1; }
-.link-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 1.3rem; }
-.link-list a { display: block; padding: 1.1rem 1.4rem 1.2rem; font: 400 1.7rem/1.2 var(--font-loud); text-decoration: none; box-shadow: var(--lift); transition: transform .15s; }
-.link-list li:nth-child(4n+1) a { background: var(--yellow); transform: rotate(-1.5deg); }
-.link-list li:nth-child(4n+2) a { background: var(--paper); transform: rotate(1deg); }
-.link-list li:nth-child(4n+3) a { background: var(--mint); transform: rotate(1.3deg); }
-.link-list li:nth-child(4n) a { background: var(--pink); transform: rotate(-1deg); }
-.link-list li a:hover { transform: rotate(0) scale(1.03); }
 .foot { position: relative; z-index: 1; width: fit-content; max-width: 780px; margin: 3.5rem auto 0; padding: .7rem 1.2rem; font-size: .9rem; text-align: center; }
+
+/* ---------- Links: a Minecraft hotbar, from Michael's old site ---------- */
+@font-face { font-family: "Minecraftia"; src: url("../assets/fonts/minecraftia.ttf") format("truetype"); font-display: swap; }
+.hotbar {
+  --px: 3px; /* one Minecraft pixel. The bar is 182 x 22 of them, with a slot every 20 */
+  position: fixed; z-index: 20; inset: auto 0 calc(5 * var(--px)); margin: 0 auto;
+  display: flex; width: calc(182 * var(--px)); height: calc(22 * var(--px)); padding: var(--px);
+  background: url("../assets/images/hotbar/hotbar.png") 0 0 / 100% 100%, #6f6a58; /* solid, so the page doesn't show through the slots */ image-rendering: pixelated;
+  animation: hotbar-in .18s ease-out;
+}
+.hotbar[hidden] { display: none; }
+@keyframes hotbar-in { from { translate: 0 140%; } }
+.hotbar ul { display: flex; }
+.hotbar li, .slot { width: calc(20 * var(--px)); height: calc(20 * var(--px)); }
+.slot { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: none; }
+#hotbar-close { margin-left: auto; }
+.slot img { width: calc(16 * var(--px)); height: calc(16 * var(--px)); image-rendering: pixelated; }
+.slot:hover::before, .slot:focus-visible::before { /* the selected slot's thick frame */
+  content: ""; position: absolute; inset: calc(-1 * var(--px)); pointer-events: none;
+  border: var(--px) solid #fff; box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #000;
+}
+.slot:focus-visible { outline: none; box-shadow: none; }
+.slot:hover img { transform: translateY(calc(-1 * var(--px))); }
+.tip {
+  position: absolute; bottom: calc(100% + 14px); left: 50%; --shift: -50%; transform: translate(var(--shift), 6px);
+  padding: 10px 12px 2px; background: #1b0c1b; box-shadow: 0 0 0 2px #2c0863, 0 0 0 4px #1b0c1b;
+  color: #fff; font: 400 18px/1.35 "Minecraftia", monospace; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .15s, transform .15s;
+}
+.slot:hover .tip, .slot:focus-visible .tip { opacity: 1; transform: translate(var(--shift), 0); }
+.hotbar:has(.slot:hover) .slot:not(:hover) .tip { opacity: 0; } /* one name at a time */
 
 /* ---------- Small screens ---------- */
 @media (max-width: 640px) {
   .bar { justify-content: space-evenly; gap: 0; }
-  .bar a { font-size: 1.3rem; padding-inline: 0; }
+  .bar :is(a, button) { font-size: 1.3rem; padding-inline: 0; }
   /* The same pieces, stacked on a tall 390 x 880 board */
   .board { --u: calc(100vw / 390); --rows: 880; width: 100%; }
   .dots { width: 92vw; }
@@ -253,6 +274,10 @@ figure { margin: 0; }
   .star-b { --x: 84; --y: 446; --w: 22; }
   .star-c { --x: 190; --y: 424; --w: 44; }
   .star-d { --x: 128; --y: 424; --w: 30; }
+  .hotbar { --px: min(2px, (100vw - 12px) / 182); }
+  .tip { font-size: 16px; }
+  .hotbar li:first-child .tip { left: 0; --shift: 0%; }
+  #hotbar-close .tip { left: auto; right: 0; --shift: 0%; }
   .sheet { padding-inline: 1.1rem; }
   .fun-top { grid-template-columns: 1fr; }
   .favs { grid-template-columns: 1fr 1fr; }
@@ -261,5 +286,5 @@ figure { margin: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { transition: none !important; animation: none !important; }
 }

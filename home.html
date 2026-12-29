@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <!-- Changed this page, style.css, main.js or anything in data/? Raise the ?v= numbers here,
        and the one after home.html in js/desk.js, so browsers don't mix new files with old saved ones. -->
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <!-- Each link scrolls to the section with that id (js/main.js) -->
@@ -17,7 +17,7 @@
     <a href="#about">About</a>
     <a href="#projects">Projects</a>
     <a href="#fun">Fun</a>
-    <a href="#links">Links</a>
+    <button type="button" aria-controls="hotbar" aria-expanded="false">Links</button>
     <a class="to-desk" href="index.html">Desk</a>
   </nav>
 
@@ -39,9 +39,9 @@
         <div class="photo">
           <div class="card">
             <img src="assets/images/home/michael.webp" width="640" height="480" alt="Michael at night in a dark hoodie, looking up, with a lit city skyline behind">
-            <a href="#links">Important Links
+            <button type="button" aria-controls="hotbar" aria-expanded="false">Important Links
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.500.500l3-3a5 5 0 0 0-7-7l-1.700 1.700"/><path d="M14 11a5 5 0 0 0-7.500-.500l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></svg>
-            </a>
+            </button>
           </div>
         </div>
         <img class="sparkle" src="assets/images/home/sparkle.webp" alt="">
@@ -88,8 +88,7 @@
           </div>
         </div>
 
-        <!-- Drop resume.pdf into assets/ and this link works -->
-        <a class="button" href="assets/resume.pdf">Download résumé</a>
+        <a class="button" href="assets/resume.pdf" target="_blank" rel="noopener">See my résumé</a>
       </div>
     </section>
 
@@ -135,23 +134,22 @@
           <figure class="scrap taped polaroid"><div class="blank"></div><figcaption>photo</figcaption></figure>
         </div>
       </div>
-    </section>
-
-    <section class="sheet" id="links" tabindex="-1" aria-label="Links">
-      <div class="inner">
-        <h2>Links</h2>
-        <!-- Filled from data/links.js -->
-        <ul class="link-list" id="link-list"></ul>
-      </div>
       <footer class="foot scrap">
         <p>© <span id="year"></span> Michael McCarroll</p>
         <p>Desk keyboard sounds: <a href="https://mechvibes.com/sound-packs/wallhack-k-001" target="_blank" rel="noopener">Wallhack K-001</a> by enxircy, recorded by Euphrao's stuff (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), trimmed.</p>
+        <p>Hotbar font: Minecraftia by Andrew Tyler (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>).</p>
       </footer>
     </section>
   </main>
 
-  <script src="data/links.js?v=2"></script>
+  <!-- Opened by the buttons with aria-controls="hotbar". Slots are filled from data/links.js -->
+  <nav class="hotbar" id="hotbar" aria-label="Important links" hidden>
+    <ul id="hotbar-slots"></ul>
+    <button class="slot" id="hotbar-close" type="button"><img src="assets/images/hotbar/close.png" alt=""><span class="tip">Close</span></button>
+  </nav>
+
+  <script src="data/links.js?v=3"></script>
   <script src="data/projects.js?v=2"></script>
-  <script src="js/main.js?v=3"></script>
+  <script src="js/main.js?v=4"></script>
 </body>
 </html>

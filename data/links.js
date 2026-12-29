@@ -1,7 +1,9 @@
-// Your links. Add, remove, or reorder; the Links section shows this list.
+// Your links, in hotbar order (up to 8). The hotbar opens from "Important Links" on the polaroid.
+// Icons live in assets/images/hotbar/.
 window.LINKS = [
-  { label: "GitHub",   url: "https://github.com/your-username" },
-  { label: "LinkedIn", url: "https://www.linkedin.com/in/your-handle" },
-  { label: "Email",    url: "mailto:you@example.com" },
-  { label: "Résumé",   url: "assets/resume.pdf" },
+  { label: "My LinkedIn", icon: "linkedin.png", url: "https://www.linkedin.com/in/michaelbmccarroll/" },
+  { label: "My GitHub",   icon: "github.png",   url: "https://github.com/MichaelHiddenMB" },
+  { label: "My Twitter",  icon: "twitter.png",  url: "https://x.com/MichaelHiddenMB" },
+  { label: "My Résumé",   icon: "resume.png",   url: "assets/resume.pdf" },
+  { label: "Email me",    icon: "email.png",    url: "mailto:michaelbmccarroll@gmail.com" },
 ];
