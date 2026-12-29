@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <!-- Changed this page, style.css, main.js or anything in data/? Raise the ?v= numbers here,
        and the one after home.html in js/desk.js, so browsers don't mix new files with old saved ones. -->
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
   <!-- Each link scrolls to the section with that id (js/main.js) -->
@@ -64,42 +64,27 @@
       </div>
     </section>
 
+    <!-- Placed like Home: css/style.css, under "About" -->
     <section class="sheet" id="about" tabindex="-1" aria-label="About me">
-      <div class="inner">
-        <h2>About me</h2>
-        <div class="scrap taped letter">
-          <p>A few paragraphs about you: where you're from, what you're studying or working on, and what you care about.</p>
-          <p>What you're looking for right now: internships, jobs, collaborators, or just people to talk to.</p>
+      <div class="board">
+        <div class="gingham"></div>
+        <img class="doodle cloud" src="assets/images/home/doodles/cloud.svg" alt="">
+        <img class="doodle pine" src="assets/images/home/doodles/pine.svg" alt="">
+        <img class="doodle turtle" src="assets/images/home/doodles/turtle.svg" alt="">
+        <img class="doodle eye" src="assets/images/home/doodles/eye.svg" alt="">
+        <img class="doodle laptop" src="assets/images/home/doodles/laptop.svg" alt="">
+        <img class="doodle notes" src="assets/images/home/doodles/notes.svg" alt="">
+        <h2>
+          <span class="cut" aria-hidden="true"><b>A</b><b>b</b><b>o</b><b>u</b><b>t</b><b>m</b><b>e</b></span>
+          <span class="real">About me</span>
+        </h2>
+        <div class="bio">
+          <p>I’m studying computer science at the University of Maryland, where I’m most interested in <strong>software engineering</strong>, <strong>accessible technology</strong>, and <strong>computer vision</strong>.</p>
+          <p>What excites me is where they overlap. Software that can see and understand the world can open it up to more people, as long as it’s designed with them in mind from the start.</p>
+          <p>When I’m not building something, you’ll find me listening to a new album or out on a hike.</p>
         </div>
-
-        <h3 class="label">Skills</h3>
-        <ul class="stickers">
-          <li>Skill one</li>
-          <li>Skill two</li>
-          <li>Skill three</li>
-        </ul>
-
-        <h3 class="label">Experience</h3>
-        <div class="tickets">
-          <div class="scrap ticket">
-            <span class="when">2025 – Present</span>
-            <div><h3>Role · Place</h3><p>What you did there, in a sentence or two.</p></div>
-          </div>
-          <div class="scrap ticket">
-            <span class="when">2024</span>
-            <div><h3>Role · Place</h3><p>What you did there, in a sentence or two.</p></div>
-          </div>
-        </div>
-
-        <h3 class="label">Education</h3>
-        <div class="tickets">
-          <div class="scrap ticket">
-            <span class="when">Year – Year</span>
-            <div><h3>School</h3><p>Degree, focus, anything notable.</p></div>
-          </div>
-        </div>
-
-        <a class="button" href="assets/resume.pdf" target="_blank" rel="noopener">See my résumé</a>
+        <div class="record"><img src="assets/images/about/record.svg" alt=""></div>
+        <div class="hike"><div class="card"><img src="assets/images/about/mountains.svg" alt=""><span aria-hidden="true">Gone hiking</span></div></div>
       </div>
     </section>
 

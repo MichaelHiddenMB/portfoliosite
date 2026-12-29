@@ -1,4 +1,4 @@
-"""Draws the pen doodles on the Home section into assets/images/home/doodles/.
+"""Draws the pen doodles on Home and About into assets/images/home/doodles/.
 Each shape is gone over more than once with an unsteady hand, like a quick scribble.
 To add one: describe it in SHAPES as lines through points on a 100 x 100 square, run this,
 then place it in home.html and css/style.css like the others.
@@ -55,6 +55,17 @@ SHAPES = {
                  line((14, 40), (30, 13), (27, 44), (46, 8), (41, 33), (60, 9), (59, 33), (74, 15), (72, 42), (87, 27), (84, 43), steps=6)],
     "squiggle": [curve(lambda t: (50 + 24 * math.sin(t * TAU * 3), 3 + 94 * t), 90)],
     "crosses": [line((10, 14), (40, 44)), line((41, 12), (11, 45)), line((58, 60), (88, 90)), line((89, 58), (59, 91))],
+    # About me
+    "turtle": [arc(46, 62, 33, 34, 180, 360), line((10, 62), (82, 62)), arc(90, 50, 9, 8), line((78, 56), (84, 57), steps=4), line((92, 47), (93, 49), steps=3),
+               line((20, 63), (16, 78), (27, 78), (31, 64), steps=6), line((61, 64), (65, 78), (76, 78), (73, 63), steps=6), line((11, 61), (2, 67), steps=5),
+               line((46, 30), (34, 44), (38, 61), steps=8), line((46, 30), (58, 44), (55, 61), steps=8), line((34, 44), (17, 48), steps=6), line((58, 44), (75, 47), steps=6)],
+    "eye": [curve(lambda t: (16 + 68 * t, 50 - 25 * math.sin(math.pi * t))), curve(lambda t: (16 + 68 * t, 50 + 23 * math.sin(math.pi * t))), arc(50, 49, 15), arc(50, 49, 6), hatch(50, 49, 8, 2.5),
+            line((3, 24), (3, 8), (20, 8)), line((80, 8), (97, 8), (97, 24)), line((97, 76), (97, 92), (80, 92)), line((20, 92), (3, 92), (3, 76))],
+    "laptop": [line((20, 20), (80, 18), (82, 64), (19, 65), (20, 20)), line((27, 27), (74, 25), (75, 57), (26, 58), (27, 27)), line((19, 65), (5, 82), (95, 81), (82, 64)), line((40, 75), (60, 75), steps=6),
+               line((42, 35), (34, 42), (42, 49), steps=6), line((58, 34), (66, 41), (58, 48), steps=6)],
+    "notes": [arc(24, 78, 13, 9), hatch(24, 78, 9, 3), arc(74, 69, 13, 9), hatch(74, 69, 9, 3), line((36, 76), (34, 20), (85, 10), (86, 67)), line((35, 32), (85, 22))],
+    "pine": [line((50, 4), (32, 32), (42, 31), (22, 58), (38, 56), (12, 84), (88, 83), (63, 56), (78, 57), (59, 31), (69, 32), (50, 4)), line((44, 84), (44, 97), (57, 97), (57, 84), steps=6)],
+    "cloud": [arc(28, 60, 20, 18, 90, 250), arc(46, 42, 22, 22, 190, 330), arc(74, 56, 21, 21, 265, 450), line((28, 78), (74, 77))],
 }
 
 
