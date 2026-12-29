@@ -158,8 +158,14 @@ function placeMonitor() {
 
 async function openMonitor() {
   if (place === "Monitor") return goHome(); // clicked the frame around the screen
+  if (running.has("phones") && !phones.on) return; // already taking them off
   sound.pop(0.8);
   if (!ui.monitor.getAttribute("src")) ui.monitor.src = "home.html";
+  if (phones.on) { // headphones go back on the stand first
+    const from = place;
+    const off = await toggleHeadphones();
+    if (!off || place !== from) return; // clicked something else meanwhile
+  }
   const arrived = await lookAt("Monitor", monitorView);
   if (!arrived || place !== "Monitor") return;
   placeMonitor();
@@ -209,8 +215,11 @@ function toggleHeadphones() {
   const from = phones.worn;
   if (phones.on) sound.pop(1.2);
   else sound.stopMusic();
-  animate("phones", phones.on ? 1.6 : 1.1, (t) => { phones.worn = from + ((phones.on ? 1 : 0) - from) * t; }, linear)
-    .then((finished) => { if (finished && phones.on) { sound.thud(); sound.playMusic(); } });
+  return animate("phones", phones.on ? 1.6 : 1.1, (t) => { phones.worn = from + ((phones.on ? 1 : 0) - from) * t; }, linear)
+    .then((finished) => {
+      if (finished && phones.on) { sound.thud(); sound.playMusic(); }
+      return finished;
+    });
 }
 
 // Path: off the stand, up to your face, then over your head until only the cups show at the edges.
